@@ -164,11 +164,16 @@ function twoBone(from: Vec, to: Vec, l1: number, l2: number, bend: 1 | -1, s: nu
   return { a1: line - bend * inner, flex }
 }
 
-export type Part = 'hip' | 'hand' | 'elbow' | 'ball' | 'farHand' | 'farElbow' | 'farBall'
+/** `hands`: iki elin ortası; arkadan görünümde gövdenin yana kaymasını önler. */
+export type Part = 'hip' | 'hands' | 'hand' | 'elbow' | 'ball' | 'farHand' | 'farElbow' | 'farBall'
 
 export function partOf(body: Body, part: Part): Vec {
   switch (part) {
     case 'hip': return body.hip
+    case 'hands': {
+      const [a, b] = [body.near.arm.wrist, body.far.arm.wrist]
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+    }
     case 'hand': return body.near.arm.wrist
     case 'elbow': return body.near.arm.elbow
     case 'ball': return body.near.leg.ball

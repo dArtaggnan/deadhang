@@ -32,6 +32,14 @@ describe.each(EXERCISES.map((e) => [e.name, e.motion] as const))('%s', (_name, m
     }
   })
 
+  it('arkadan görünümde gövde yana kaymaz, iki kol simetriktir', () => {
+    if (m.view !== 'back') return
+    for (const { body } of samples) {
+      expect(Math.abs(body.hip.x)).toBeLessThan(0.05)
+      expect(body.near.arm.elbow.x).toBeCloseTo(-body.far.arm.elbow.x, 1)
+    }
+  })
+
   it('eklemler sınırların dışına çıkmaz, ters bükülmez', () => {
     for (const { body } of samples) {
       const angles = anglesOf(body)

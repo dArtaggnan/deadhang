@@ -19,8 +19,8 @@ export const MOTIONS = {
   },
   barfiks: {
     view: 'back', bar: -4, hand: 'fist', peak: 1,
-    root: { part: 'hand', at: { x: 40, y: 0 } },
-    contacts: [{ part: 'farHand', at: 0 }],
+    root: { part: 'hands', at: { x: 0, y: 0 } },
+    contacts: [{ part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
     frames: [
       { pose: pose({ clavicle: 22, shoulder: 149.5, elbow: 16.2, wrist: 14.3, hip: 1 }), hold: 0.4, move: 1.2 },
       { pose: pose({ clavicle: -2, shoulder: 68.6, elbow: 127.4, wrist: -15.9, hip: 1 }), hold: 0.35, move: 1.6 },

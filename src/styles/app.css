@@ -10,7 +10,8 @@ body {
 }
 button, input { font: inherit; color: inherit; }
 button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-button { cursor: pointer; border: 0; background: none; border-radius: var(--radius); }
+/* iOS butonlara kendi yan boşluğunu ekler; boşluğu her yerde biz veririz. */
+button { cursor: pointer; border: 0; padding: 0; background: none; border-radius: var(--radius); }
 a { color: inherit; }
 ul { list-style: none; padding: 0; }
 :focus-visible { outline: 3px solid var(--red-text); outline-offset: 2px; }
@@ -59,10 +60,8 @@ body::before { content: ''; position: fixed; z-index: 4; inset: 0 0 auto; height
 .today-hero h1 { font-size: 54px; line-height: 0.95; }
 .today-hero .hero-row p { font-weight: 500; }
 .day-bar { margin-top: 18px; }
-.day-bar > div { display: flex; gap: 4px; }
+.day-bar > div { display: flex; gap: 4px; border-radius: 3px; overflow: hidden; }
 .day-bar span { flex: 1; height: 12px; background: var(--hero-track); overflow: hidden; }
-.day-bar span:first-child { border-radius: 3px 0 0 3px; }
-.day-bar span:last-child { border-radius: 0 3px 3px 0; }
 .day-bar i { display: block; height: 100%; background: var(--red); transform-origin: left; transition: transform 0.28s ease-out; }
 .day-bar p { margin-top: 8px; font-variant-numeric: tabular-nums; }
 
