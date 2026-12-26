@@ -1,11 +1,17 @@
 import Dexie, { type Table } from 'dexie'
 import type { Day } from '../logic/day'
 import type { Entry, Goal, GoalVersion } from '../logic/goals'
+import { linkByName } from '../logic/presets'
+import { endEarly, startSession, type Change, type Session, type SetLog } from '../logic/session'
+import { copyWorkout, workoutOn, type PlanDay, type Workout } from '../logic/workout'
 
 class DeadhangDB extends Dexie {
   goals!: Table<Goal, string>
   goalVersions!: Table<GoalVersion, string>
   entries!: Table<Entry, string>
+  planDays!: Table<PlanDay, string>
+  sessions!: Table<Session, string>
+  sets!: Table<SetLog, string>
 
   constructor() {
     super('deadhang')
@@ -14,7 +20,15 @@ class DeadhangDB extends Dexie {
       goalVersions: 'id, goalId',
       entries: 'id, day, goalId',
     })
+    this.version(2)
+      .stores({ planDays: 'id, weekday', sessions: 'id, day, status', sets: 'id, day, sessionId, exerciseId' })
+      .upgrade((tx) => tx.table<Goal>('goals').toCollection().modify((g) => { linkGoal(g) }))
   }
+}
+
+/** Eski sürümde hareket seçimi yoktu; "Şınav" adlı hedef şınav hareketine bağlanır. */
+export function linkGoal(goal: Goal): void {
+  if (goal.kind === 'movement' && goal.exerciseIds.length === 0) goal.exerciseIds = linkByName(goal.name)
 }
 
 export const db = new DeadhangDB()
@@ -24,6 +38,7 @@ export interface GoalDraft {
   name: string
   unit: string
   quickAdds: number[]
+  exerciseIds: string[]
   target: number
   weekdays: number[]
 }
@@ -32,7 +47,7 @@ export async function createGoal(draft: GoalDraft, today: Day): Promise<string> 
   const id = crypto.randomUUID()
   const { target, weekdays, ...rest } = draft
   await db.transaction('rw', db.goals, db.goalVersions, async () => {
-    await db.goals.add({ ...rest, id, exerciseIds: [], createdAt: Date.now(), archivedFrom: null })
+    await db.goals.add({ ...rest, id, createdAt: Date.now(), archivedFrom: null })
     await db.goalVersions.add({ id: crypto.randomUUID(), goalId: id, from: today, target, weekdays })
   })
   return id
@@ -66,3 +81,82 @@ export async function addEntry(goalId: string, day: Day, amount: number): Promis
 
 export const removeEntry = (id: string) => db.entries.delete(id)
 export const putEntry = (entry: Entry) => db.entries.put(entry)
+
+// --- Haftalık program ---
+
+/** Değişiklik bugünden başlar; geçmiş günlerin planı olduğu gibi kalır. */
+const planRow = (weekday: number, workout: Workout | null, today: Day): PlanDay => ({
+  id: `${weekday}-${today}`, weekday, from: today, workout,
+})
+export const savePlanDay = (weekday: number, workout: Workout | null, today: Day) =>
+  db.planDays.put(planRow(weekday, workout, today))
+
+/** Bütün haftayı değiştirir; verilmeyen günler dinlenme olur. */
+export const saveWeek = (week: Record<number, Workout>, today: Day) =>
+  db.planDays.bulkPut([0, 1, 2, 3, 4, 5, 6].map((d) => planRow(d, week[d] ? copyWorkout(week[d]) : null, today)))
+
+/** Kopyalar veya taşır. Taşınan günde antrenman varsa iki gün yer değiştirir; hiçbiri silinmez. */
+export const transferPlanDay = (from: number, to: number, mode: 'copy' | 'move', today: Day) =>
+  db.transaction('rw', db.planDays, async () => {
+    const plan = await db.planDays.toArray()
+    const [source, target] = [workoutOn(plan, from, today), workoutOn(plan, to, today)]
+    if (!source) return
+    await savePlanDay(to, mode === 'copy' ? copyWorkout(source) : source, today)
+    if (mode === 'move') await savePlanDay(from, target, today)
+  })
+
+/** Geri alma için: programın o anki hâline döndüren işlev verir. */
+export async function planUndo(): Promise<() => Promise<unknown>> {
+  const rows = await db.planDays.toArray()
+  return () => db.transaction('rw', db.planDays, async () => {
+    await db.planDays.clear()
+    await db.planDays.bulkAdd(rows)
+  })
+}
+
+// --- Oturum ---
+
+export const activeSession = () => db.sessions.where('status').equals('active').first()
+
+/** Süren bir oturum varsa yenisini açmaz. */
+export const beginSession = (workout: Workout) =>
+  db.transaction('rw', db.sessions, async () => {
+    if (await activeSession()) return
+    await db.sessions.add(startSession(crypto.randomUUID(), copyWorkout(workout), Date.now()))
+  })
+
+/**
+ * Oturumu veritabanındaki son hâlinden ilerletir. `step` o an ekranda görünen adımdır; bu arada
+ * adım değiştiyse (çift dokunma, süre dolması) işlem yapılmaz.
+ */
+export const changeSession = (id: string, step: number, change: (s: Session, now: number) => Session | Change) =>
+  db.transaction('rw', db.sessions, db.sets, async () => {
+    const session = await db.sessions.get(id)
+    if (!session || session.status !== 'active' || session.step !== step) return
+    const result = change(session, Date.now())
+    const { session: next, logs } = 'session' in result ? result : { session: result, logs: [] }
+    if (next === session) return
+    await db.sessions.put(next)
+    await db.sets.bulkPut(logs)
+  })
+
+/** Biten setin gerçek tekrarını düzeltir. */
+export const adjustSet = (id: string, by: number) =>
+  db.sets.where('id').equals(id).modify((l) => { l.amount = Math.max(0, l.amount + by) })
+export const rateSession = (id: string, rating: Session['rating']) => db.sessions.update(id, { rating })
+
+/** Antrenmanı o an bitirir; hiç set yapılmadıysa kaydetmez. */
+export const stopSession = (id: string, step: number) =>
+  db.transaction('rw', db.sessions, db.sets, async () => {
+    await changeSession(id, step, endEarly)
+    await dropIfEmpty(id)
+  })
+
+export const dropIfEmpty = (id: string) =>
+  db.transaction('rw', db.sessions, db.sets, async () => {
+    const logs = await db.sets.where('sessionId').equals(id).toArray()
+    if (logs.some((l) => l.amount > 0)) return false
+    await db.sets.bulkDelete(logs.map((l) => l.id))
+    await db.sessions.delete(id)
+    return true
+  })

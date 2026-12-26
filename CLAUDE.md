@@ -38,7 +38,17 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Hedef kaldırılınca silinmez, `archivedFrom` alır; geçmiş kayıtları durur.
 - Kalori: hedefi kullanıcı girer, varsayılan sayı önerilmez. Kilo verme veya düşük kalori önerisi yok.
 - İçe aktarma önce doğrular, onay alır, sonra cihazdaki verinin **yerine geçer** (birleştirme yok).
-- Şema değişince Dexie sürümünü artır ve eski yedeklerin açıldığını test et.
+- Şema değişince Dexie sürümünü artır ve eski yedeklerin açıldığını test et. Şu an Dexie 2, yedek biçimi 2; biçim 1 yedekler `parseBackup` içinde yükseltilir.
+
+## Program ve oturum
+- `planDays`: haftanın günü başına, yürürlük tarihiyle antrenman veya `null` (dinlenme). Her gün kendi bağımsız kopyasını taşır. Geçmiş program değişmez; 5. aşamadaki seri ve oran buna dayanacak.
+- Blok türleri: `single`, `superset` (arada dinlenme yok), `circuit` (kısa geçiş). `buildSteps` antrenmanı ısınma/set/dinlenme adımlarına açar.
+- Oturum `sessions` tablosunda durur ve her adımda yazılır; en çok bir tane `active` olabilir. Kalan süre saklanmaz, `logic/session.ts` içinde zaman damgasından hesaplanır.
+- Oturumu yalnızca `changeSession(id, step, ...)` değiştirir: adım bu arada ilerlediyse işlem yok sayılır (çift dokunma).
+- Setler `sets` tablosunda; kimliği `oturum:adım`, aynı set iki kez yazılamaz. Hedefler tekrarı buradan okur.
+- Tekrar hedefine yalnızca tekrar, saniye hedefine yalnızca saniye ölçülü hareket bağlanır (`countableFor`).
+- Bitişteki kolay/tam/zor saklanır; öneri 5. aşamada bununla üretilecek. Hazır programlar 4. aşamada yeni hareketlerle güncellenecek, şınav/barfiks hedefinin hazır işaretli varyasyonları da (`presets.ts`).
+- iPhone'da kilitli ekranda ses çalmaz; süre yine doğru kalır.
 
 ## Tasarım
 - Doğal kırmızı, siyah ve gri. Neon, parlama, renk geçişi, cam efekti yok. Renkler `src/styles/tokens.css` içinde.
@@ -62,6 +72,8 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Önizleme: `#/onizleme`, sabit pozlar: `#/onizleme/pozlar`.
 
 ## Tuzaklar
+- Düzenleme ekranında değişikliği render'daki eski değerden değil `latest` ref'inden türet; hızlı dokunuşta kayıp olur.
+- E2E'de saat `page.clock` ile yönetilir; ana buton adım başında 600 ms basılamaz, önce `runFor(700)`.
 - `useEffect(() => window.scrollTo(...))` yazma: Chromium'da Promise döner, React onu temizleme işlevi sanıp çöker. Gövdeyi süslü parantezle yaz.
 - Akış testleri hem WebKit (iPhone) hem Chromium'da çalışmalı; hatalar motora göre değişiyor.
 - iOS klavyesi sayfayı küçültmez, üstünü örter. Alttaki pencereler `visualViewport` ile klavyenin üstüne taşınır (`EntrySheet`).

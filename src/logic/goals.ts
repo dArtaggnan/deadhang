@@ -1,5 +1,6 @@
 import { weekdayOf, type Day } from './day'
 import { round2 } from './number'
+import type { SetLog } from './session'
 
 export type GoalKind = 'water' | 'steps' | 'walk' | 'calories' | 'sleep' | 'movement' | 'custom'
 
@@ -39,6 +40,8 @@ export interface GoalProgress {
   goal: Goal
   target: number
   total: number
+  /** Toplamın antrenman setlerinden gelen kısmı */
+  fromWorkout: number
   /** 0-1 arası, çubuk için */
   ratio: number
   done: boolean
@@ -59,11 +62,20 @@ export function sumFor(entries: Entry[], goalId: string, day: Day): number {
   return round2(total)
 }
 
+/** Hedefe sayılan antrenman tekrarları. Kopyalanmaz, her seferinde set kayıtlarından okunur. */
+export function workoutSum(goal: Goal, sets: SetLog[], day: Day): number {
+  if (goal.kind !== 'movement') return 0
+  let total = 0
+  for (const s of sets) if (s.day === day && goal.exerciseIds.includes(s.exerciseId)) total += s.amount
+  return total
+}
+
 /** O gün planlı hedefler ve ilerlemeleri, oluşturulma sırasıyla. */
 export function progressOn(
   goals: Goal[],
   versions: GoalVersion[],
   entries: Entry[],
+  sets: SetLog[],
   day: Day,
 ): GoalProgress[] {
   const weekday = weekdayOf(day)
@@ -73,12 +85,14 @@ export function progressOn(
     .flatMap((goal) => {
       const version = versionOn(versions, goal.id, day)
       if (!version || !version.weekdays.includes(weekday)) return []
-      const total = sumFor(entries, goal.id, day)
+      const fromWorkout = workoutSum(goal, sets, day)
+      const total = round2(sumFor(entries, goal.id, day) + fromWorkout)
       return [
         {
           goal,
           target: version.target,
           total,
+          fromWorkout,
           ratio: Math.min(1, total / version.target),
           done: total >= version.target,
         },

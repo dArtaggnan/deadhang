@@ -2,6 +2,7 @@ import { Icon } from './Icon'
 
 const TABS = [
   { path: '/', label: 'Bugün', icon: 'today' },
+  { path: '/program', label: 'Program', icon: 'program' },
   { path: '/hareketler', label: 'Hareketler', icon: 'moves' },
 ] as const
 

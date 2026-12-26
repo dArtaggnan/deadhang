@@ -6,7 +6,7 @@ import { archiveGoal, createGoal, db, restoreGoal, updateGoal } from '../db/db'
 import { WEEKDAYS, WEEKDAYS_SHORT, type Day } from '../logic/day'
 import { versionOn, type GoalKind } from '../logic/goals'
 import { parseNumber, toInput } from '../logic/number'
-import { GOAL_PRESETS } from '../logic/presets'
+import { countableFor, GOAL_PRESETS } from '../logic/presets'
 import { replace } from '../router'
 
 interface FormValues {
@@ -16,6 +16,7 @@ interface FormValues {
   target: string
   quick: string[]
   weekdays: number[]
+  exerciseIds: string[]
 }
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
@@ -29,6 +30,7 @@ export function GoalForm({ goalId, presetKey, today }: { goalId?: string; preset
       return {
         kind: p.kind, name: p.name, unit: p.unit, weekdays: ALL_DAYS,
         target: p.target === null ? '' : toInput(p.target), quick: threeInputs(p.quickAdds),
+        exerciseIds: p.exerciseIds ?? [],
       }
     }
     const goal = await db.goals.get(goalId)
@@ -37,6 +39,7 @@ export function GoalForm({ goalId, presetKey, today }: { goalId?: string; preset
     return {
       kind: goal.kind, name: goal.name, unit: goal.unit, weekdays: version.weekdays,
       target: toInput(version.target), quick: threeInputs(goal.quickAdds),
+      exerciseIds: goal.exerciseIds,
     }
   }, [goalId, presetKey])
 
@@ -75,6 +78,7 @@ function Form({ initial, goalId, today }: { initial: FormValues; goalId?: string
       kind: values.kind, name, unit, target,
       quickAdds: [...new Set(amounts as number[])],
       weekdays: [...values.weekdays].sort(),
+      exerciseIds: countable.filter((e) => values.exerciseIds.includes(e.id)).map((e) => e.id),
     }
     if (goalId) await updateGoal(goalId, draft, today)
     else await createGoal(draft, today)
@@ -87,6 +91,10 @@ function Form({ initial, goalId, today }: { initial: FormValues; goalId?: string
     toast({ text: `${initial.name} kaldırıldı`, undo: () => restoreGoal(goalId) })
     replace('/hedefler')
   }
+
+  const countable = values.kind === 'movement' ? countableFor(values.unit) : []
+  const toggleExercise = (id: string) =>
+    set({ exerciseIds: values.exerciseIds.includes(id) ? values.exerciseIds.filter((x) => x !== id) : [...values.exerciseIds, id] })
 
   const toggleDay = (d: number) =>
     set({ weekdays: values.weekdays.includes(d) ? values.weekdays.filter((x) => x !== d) : [...values.weekdays, d] })
@@ -116,6 +124,20 @@ function Form({ initial, goalId, today }: { initial: FormValues; goalId?: string
         </div>
         {errors.weekdays && <p className="error">{errors.weekdays}</p>}
       </fieldset>
+
+      {countable.length > 0 && (
+        <fieldset>
+          <legend>Antrenmandan sayılacak hareketler</legend>
+          <div className="chips">
+            {countable.map((e) => (
+              <button key={e.id} type="button" aria-pressed={values.exerciseIds.includes(e.id)} onClick={() => toggleExercise(e.id)}>
+                {e.name}
+              </button>
+            ))}
+          </div>
+          <p className="note">Bu hareketlerin tekrarları antrenmandan kendiliğinden eklenir; ayrıca elle girme.</p>
+        </fieldset>
+      )}
 
       <fieldset>
         <legend>Hızlı ekleme butonları</legend>

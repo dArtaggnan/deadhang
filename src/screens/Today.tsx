@@ -2,11 +2,16 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
 import { useToast } from '../components/Toast'
-import { addEntry, db, removeEntry } from '../db/db'
+import { activeSession, addEntry, beginSession, changeSession, db, removeEntry } from '../db/db'
 import { fromDay, WEEKDAYS, weekdayOf, type Day } from '../logic/day'
 import { progressOn, type Goal, type GoalProgress } from '../logic/goals'
 import { formatNumber } from '../logic/number'
+import { currentStep, resume, summarize, type Session, type Summary } from '../logic/session'
+import { formatClock, workoutOn, type Workout } from '../logic/workout'
+import { go } from '../router'
+import { unlockSound } from '../sound'
 import { EntrySheet } from './EntrySheet'
+import { workoutLine } from './Program'
 
 const dateFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long' })
 
@@ -14,13 +19,24 @@ export function Today({ today }: { today: Day }) {
   const [sheet, setSheet] = useState<{ id: string; typing: boolean } | null>(null)
   const toast = useToast()
   const data = useLiveQuery(async () => {
-    const [goals, versions, entries] = await Promise.all([
+    const [goals, versions, entries, sets, plan, active, finished] = await Promise.all([
       db.goals.toArray(),
       db.goalVersions.toArray(),
       db.entries.where('day').equals(today).toArray(),
+      db.sets.where('day').equals(today).toArray(),
+      db.planDays.toArray(),
+      activeSession(),
+      db.sessions.where('day').equals(today).filter((s) => s.status === 'done').sortBy('startedAt'),
     ])
     const hasGoals = goals.some((g) => !g.archivedFrom || today < g.archivedFrom)
-    return { list: progressOn(goals, versions, entries, today), entries, hasGoals }
+    const last = finished.at(-1)
+    const training: Training = {
+      active,
+      workout: workoutOn(plan, weekdayOf(today), today),
+      planned: plan.some((p) => p.workout),
+      done: last && { session: last, summary: summarize(await db.sets.where('sessionId').equals(last.id).toArray()) },
+    }
+    return { list: progressOn(goals, versions, entries, sets, today), entries, hasGoals, training }
   }, [today])
 
   async function add(goal: Goal, amount: number) {
@@ -28,6 +44,7 @@ export function Today({ today }: { today: Day }) {
     toast({ text: `${goal.name}: +${formatNumber(amount)} ${goal.unit}`, undo: () => removeEntry(id) })
   }
 
+  const firstRun = data && !data.hasGoals && !data.training.planned && !data.training.active
   const list = data?.list ?? []
   const open = list.find((p) => p.goal.id === sheet?.id)
   const done = list.filter((p) => p.done).length
@@ -56,6 +73,7 @@ export function Today({ today }: { today: Day }) {
         )}
       </header>
       <main className="page">
+        {data && !firstRun && <TrainingCard {...data.training} />}
       {data && list.length > 0 && (
         <>
           <div className="section-head">
@@ -81,7 +99,8 @@ export function Today({ today }: { today: Day }) {
             <>
               <h2>İlk hedefini ekle</h2>
               <p>Su, yürüyüş, uyku, şınav ya da kendi belirlediğin bir şey. İlerlemeni buradan tek dokunuşla eklersin.</p>
-              <a className="button primary" href="#/hedefler/yeni">Hedef ekle</a>
+              <a className={firstRun ? 'button primary' : 'button'} href="#/hedefler/yeni">Hedef ekle</a>
+              {firstRun && <a className="button" href="#/program">Haftalık program kur</a>}
             </>
           )}
         </section>
@@ -98,6 +117,69 @@ export function Today({ today }: { today: Day }) {
       )}
       </main>
     </>
+  )
+}
+
+interface Training {
+  active: Session | undefined
+  workout: Workout | null
+  /** Haftada en az bir antrenman günü var mı */
+  planned: boolean
+  done: { session: Session; summary: Summary } | undefined
+}
+
+/** Günün antrenmanı: başlat, sürdür, bitti veya dinlenme. */
+function TrainingCard({ active, workout, planned, done }: Training) {
+  async function start(w: Workout) {
+    unlockSound()
+    await beginSession(w)
+    go('/antrenman')
+  }
+  async function proceed(s: Session) {
+    unlockSound()
+    // Sayaçlı adım, kullanıcı burada "Devam et" dediği an akmaya başlar
+    if (currentStep(s)) await changeSession(s.id, s.step, resume)
+    go('/antrenman')
+  }
+
+  if (active) {
+    return (
+      <section className="training">
+        <div><h2>{active.workout.name}</h2><p>Yarım kalan antrenman</p></div>
+        <button className="button primary big" onClick={() => void proceed(active)}>Devam et</button>
+      </section>
+    )
+  }
+  if (done) {
+    const { session, summary } = done
+    return (
+      <section className="training done">
+        <a href={`#/ozet/${session.id}`}>
+          <span className="goal-icon"><Icon name="check" /></span>
+          <span>
+            <b>{session.workout.name}</b>
+            <small>{formatClock(Math.round(session.activeMs / 1000))}, {summary.sets} set, {formatNumber(summary.reps)} tekrar</small>
+          </span>
+          <Icon name="next" />
+        </a>
+      </section>
+    )
+  }
+  if (workout && workout.blocks.length > 0) {
+    return (
+      <section className="training">
+        <div><h2>{workout.name}</h2><p>{workoutLine(workout)}</p></div>
+        <button className="button primary big" onClick={() => void start(workout)}>Başlat</button>
+      </section>
+    )
+  }
+  return (
+    <section className="training rest">
+      <a href="#/program">
+        <span>{workout ? `${workout.name}: hareket ekle` : planned ? 'Bugün dinlenme günü' : 'Haftalık program kur'}</span>
+        <Icon name="next" />
+      </a>
+    </section>
   )
 }
 

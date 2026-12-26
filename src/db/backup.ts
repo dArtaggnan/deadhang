@@ -1,17 +1,24 @@
-import { db } from './db'
+import { exerciseById } from '../data/exercises'
 import type { Entry, Goal, GoalVersion } from '../logic/goals'
+import type { Session, SetLog } from '../logic/session'
+import type { PlanDay } from '../logic/workout'
+import { db, linkGoal } from './db'
 
-export const BACKUP_FORMAT = 1
+/** 1: hedefler. 2: program, oturumlar ve setler eklendi. */
+export const BACKUP_FORMAT = 2
 
 export interface Backup {
   app: 'deadhang'
   format: number
   exportedAt: string
-  data: { goals: Goal[]; goalVersions: GoalVersion[]; entries: Entry[] }
+  data: {
+    goals: Goal[]; goalVersions: GoalVersion[]; entries: Entry[]
+    planDays: PlanDay[]; sessions: Session[]; sets: SetLog[]
+  }
 }
 
 export async function createBackup(): Promise<Backup> {
-  return db.transaction('r', db.goals, db.goalVersions, db.entries, async () => ({
+  return db.transaction('r', db.tables, async () => ({
     app: 'deadhang' as const,
     format: BACKUP_FORMAT,
     exportedAt: new Date().toISOString(),
@@ -19,6 +26,9 @@ export async function createBackup(): Promise<Backup> {
       goals: await db.goals.toArray(),
       goalVersions: await db.goalVersions.toArray(),
       entries: await db.entries.toArray(),
+      planDays: await db.planDays.toArray(),
+      sessions: await db.sessions.toArray(),
+      sets: await db.sets.toArray(),
     },
   }))
 }
@@ -40,6 +50,27 @@ const isVersion = (v: unknown) =>
 const isEntry = (v: unknown) =>
   isRec(v) && isStr(v.id) && isStr(v.goalId) && isDay(v.day) && isNum(v.amount) && isNum(v.at)
 
+const isTime = (v: unknown) => v === null || isNum(v)
+const isCount = (v: unknown, min: number) => isNum(v) && v >= min
+const isExercise = (v: unknown) => isStr(v) && !!exerciseById(v)
+const isBlock = (v: unknown) =>
+  isRec(v) && isStr(v.id) && ['single', 'superset', 'circuit'].includes(v.kind as string) && isCount(v.sets, 1) &&
+  isCount(v.rest, 0) && isCount(v.transition, 0) && Array.isArray(v.items) && v.items.length > 0 &&
+  v.items.every((i) => isRec(i) && isExercise(i.exerciseId) && isCount(i.target, 1))
+const isWorkout = (v: unknown) =>
+  isRec(v) && isStr(v.name) && isCount(v.warmup, 0) && Array.isArray(v.blocks) && v.blocks.every(isBlock)
+const isPlanDay = (v: unknown) =>
+  isRec(v) && isStr(v.id) && isNum(v.weekday) && v.weekday >= 0 && v.weekday <= 6 && isDay(v.from) &&
+  (v.workout === null || isWorkout(v.workout))
+const isSession = (v: unknown) =>
+  isRec(v) && isStr(v.id) && ['active', 'done'].includes(v.status as string) && isDay(v.day) && isNum(v.startedAt) &&
+  isTime(v.finishedAt) && [null, 'easy', 'right', 'hard'].includes(v.rating as string | null) && isWorkout(v.workout) &&
+  isCount(v.step, 0) && isNum(v.stepAt) && isTime(v.begunAt) && isTime(v.pausedAt) && isNum(v.extra) && isNum(v.activeMs)
+const isSet = (v: unknown) =>
+  isRec(v) && isStr(v.id) && isStr(v.sessionId) && isDay(v.day) && isExercise(v.exerciseId) && isCount(v.step, 0) &&
+  isNum(v.target) && isCount(v.amount, 0) && isNum(v.at)
+const all = (v: unknown, check: (x: unknown) => boolean) => Array.isArray(v) && v.every(check)
+
 /** Dosyayı denetler; sorun varsa kullanıcıya gösterilecek Türkçe mesajla hata fırlatır. */
 export function parseBackup(text: string): Backup {
   let raw: unknown
@@ -54,21 +85,27 @@ export function parseBackup(text: string): Backup {
   if (raw.format > BACKUP_FORMAT) {
     throw new Error('Bu yedek daha yeni bir sürümden alınmış. Önce uygulamayı güncelle.')
   }
-  const { goals, goalVersions, entries } = raw.data
+  const old = raw.format < 2
+  if (old) raw.data = { ...raw.data, planDays: [], sessions: [], sets: [] }
+  const { goals, goalVersions, entries, planDays, sessions, sets } = raw.data as Rec
   const valid =
-    Array.isArray(goals) && goals.every(isGoal) &&
-    Array.isArray(goalVersions) && goalVersions.every(isVersion) &&
-    Array.isArray(entries) && entries.every(isEntry)
+    all(goals, isGoal) && all(goalVersions, isVersion) && all(entries, isEntry) &&
+    all(planDays, isPlanDay) && all(sessions, isSession) && all(sets, isSet)
   if (!valid) throw new Error('Yedek dosyası bozuk görünüyor. Verilerin değiştirilmedi.')
-  return raw as unknown as Backup
+  const backup = raw as unknown as Backup
+  if (old) backup.data.goals.forEach(linkGoal)
+  return backup
 }
 
 /** Cihazdaki verinin yerine yedeği koyar. Hata olursa işlem geri alınır, eski veri kalır. */
 export async function restoreBackup(backup: Backup): Promise<void> {
-  await db.transaction('rw', db.goals, db.goalVersions, db.entries, async () => {
-    await Promise.all([db.goals.clear(), db.goalVersions.clear(), db.entries.clear()])
+  await db.transaction('rw', db.tables, async () => {
+    await Promise.all(db.tables.map((t) => t.clear()))
     await db.goals.bulkAdd(backup.data.goals)
     await db.goalVersions.bulkAdd(backup.data.goalVersions)
     await db.entries.bulkAdd(backup.data.entries)
+    await db.planDays.bulkAdd(backup.data.planDays)
+    await db.sessions.bulkAdd(backup.data.sessions)
+    await db.sets.bulkAdd(backup.data.sets)
   })
 }

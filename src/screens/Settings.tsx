@@ -87,8 +87,9 @@ export function Settings({ today }: { today: Day }) {
         {pending && (
           <div className="confirm" role="alertdialog" aria-label="Yedekten yükle">
             <p>
-              <b>{dateFormat.format(new Date(pending.exportedAt))}</b> tarihli yedekte {formatNumber(pending.data.goals.length)} hedef
-              ve {formatNumber(pending.data.entries.length)} kayıt var. Bu cihazdaki tüm verinin yerine geçecek; bu işlem geri alınamaz.
+              <b>{dateFormat.format(new Date(pending.exportedAt))}</b> tarihli yedekte {formatNumber(pending.data.goals.length)} hedef,{' '}
+              {formatNumber(pending.data.entries.length)} kayıt ve{' '}
+              {formatNumber(pending.data.sessions.length)} antrenman var. Bu cihazdaki tüm verinin yerine geçecek; bu işlem geri alınamaz.
             </p>
             <button className="button primary" onClick={() => void restore()}>Verimin yerine koy</button>
             <button className="button" onClick={() => setPending(null)}>Vazgeç</button>

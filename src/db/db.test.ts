@@ -1,10 +1,17 @@
 import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createBackup, parseBackup, restoreBackup } from './backup'
-import { addEntry, createGoal, db, removeEntry, updateGoal, type GoalDraft } from './db'
+import { finishSet, resume } from '../logic/session'
+import { workoutOn } from '../logic/workout'
+import { TEMPLATES } from '../data/templates'
+import {
+  activeSession, addEntry, adjustSet, beginSession, changeSession, createGoal, db, dropIfEmpty, planUndo, removeEntry, savePlanDay,
+  saveWeek, transferPlanDay, updateGoal, type GoalDraft,
+} from './db'
 
 const draft: GoalDraft = {
-  kind: 'water', name: 'Su', unit: 'ml', quickAdds: [250], target: 2000, weekdays: [0, 1, 2, 3, 4, 5, 6],
+  kind: 'water', name: 'Su', unit: 'ml', quickAdds: [250], exerciseIds: [], target: 2000, weekdays: [0, 1, 2, 3, 4, 5, 6],
 }
 beforeEach(() => Promise.all(db.tables.map((t) => t.clear())))
 
@@ -24,10 +31,76 @@ describe('hedef sürümleri', () => {
   })
 })
 
+const [A, B] = TEMPLATES[0]!.workouts as [typeof TEMPLATES[0]['workouts'][0], typeof TEMPLATES[0]['workouts'][0]]
+const nameOn = async (weekday: number, day: string) => workoutOn(await db.planDays.toArray(), weekday, day)?.name
+
+describe('program', () => {
+  it('kopya bağımsızdır; taşıma dolu günle yer değiştirir; geri alınır', async () => {
+    await saveWeek({ 0: A, 2: B }, '2026-12-01')
+    const undo = await planUndo()
+    await transferPlanDay(0, 1, 'copy', '2026-12-05')
+    await savePlanDay(1, { ...A, name: 'Değişti' }, '2026-12-05')
+    expect(await nameOn(0, '2026-12-05')).toBe(A.name)
+    await transferPlanDay(0, 2, 'move', '2026-12-05')
+    expect([await nameOn(0, '2026-12-05'), await nameOn(2, '2026-12-05')]).toEqual([B.name, A.name])
+    expect(await nameOn(2, '2026-12-04')).toBe(B.name) // geçmiş değişmedi
+    await transferPlanDay(0, 6, 'move', '2026-12-05')
+    expect(await nameOn(0, '2026-12-05')).toBeUndefined()
+    await undo()
+    expect([await nameOn(0, '2026-12-05'), await nameOn(1, '2026-12-05'), await nameOn(2, '2026-12-05')]).toEqual([A.name, undefined, B.name])
+  })
+})
+
+describe('oturum kaydı', () => {
+  it('ikinci oturum açılmaz, çift dokunma seti iki kez yazmaz, tekrar düzeltilir', async () => {
+    await beginSession({ ...A, warmup: 0 })
+    await beginSession(B)
+    expect(await db.sessions.count()).toBe(1)
+    const { id } = (await activeSession())!
+    await Promise.all([changeSession(id, 0, finishSet), changeSession(id, 0, finishSet)])
+    expect(await db.sets.toArray()).toMatchObject([{ exerciseId: 'squat', amount: 10 }])
+    expect((await activeSession())!.step).toBe(1)
+    await Promise.all([1, 2, 3].map(() => adjustSet(`${id}:0`, -1)))
+    await changeSession(id, 1, resume)
+    expect((await db.sets.get(`${id}:0`))!.amount).toBe(7)
+    expect(await dropIfEmpty(id)).toBe(false)
+    await adjustSet(`${id}:0`, -99)
+    expect(await dropIfEmpty(id)).toBe(true)
+    expect([await db.sessions.count(), await db.sets.count()]).toEqual([0, 0])
+  })
+})
+
+describe('1. sürümden geçiş', () => {
+  const goal = (id: string, kind: string, name: string) =>
+    ({ id, kind, name, unit: 'tekrar', quickAdds: [], exerciseIds: [], createdAt: 1, archivedFrom: null })
+  it('eski yedek açılır, şınav hedefi harekete bağlanır', async () => {
+    const old = { app: 'deadhang', format: 1, exportedAt: '2026-12-26T10:00:00Z', data: {
+      goals: [goal('a', 'movement', 'şınav'), goal('b', 'water', 'Şınav'), goal('c', 'movement', 'Dip')], goalVersions: [], entries: [],
+    } }
+    await restoreBackup(parseBackup(JSON.stringify(old)))
+    expect((await db.goals.toArray()).map((g) => g.exerciseIds)).toEqual([['sinav'], [], []])
+  })
+  it('cihazdaki eski veritabanı güncellenir, kayıtlar durur', async () => {
+    db.close()
+    await Dexie.delete('deadhang')
+    const old = new Dexie('deadhang')
+    old.version(1).stores({ goals: 'id', goalVersions: 'id, goalId', entries: 'id, day, goalId' })
+    await old.table('goals').add(goal('a', 'movement', 'Barfiks'))
+    await old.table('entries').add({ id: 'e', goalId: 'a', day: '2026-12-26', amount: 5, at: 1 })
+    old.close()
+    await db.open()
+    expect((await db.goals.get('a'))!.exerciseIds).toEqual(['barfiks'])
+    expect(await db.entries.count()).toBe(1)
+    expect(await db.sets.count()).toBe(0)
+  })
+})
+
 describe('yedek', () => {
   it('dışa ve içe aktarma veriyi aynen geri getirir, sonradan eklenenin yerine geçer', async () => {
     const id = await createGoal(draft, '2026-12-01')
     await addEntry(id, '2026-12-01', 250)
+    await savePlanDay(0, TEMPLATES[1]!.workouts[1]!, '2026-12-01')
+    await beginSession(TEMPLATES[3]!.workouts[0]!)
     const text = JSON.stringify(await createBackup())
     const extra = await addEntry(id, '2026-12-02', 999)
     await createGoal({ ...draft, name: 'Fazla' }, '2026-12-02')
@@ -41,5 +114,6 @@ describe('yedek', () => {
     ['başka uygulama', '{"app":"x"}', /yedeği değil/],
     ['yeni sürüm', '{"app":"deadhang","format":99,"data":{}}', /güncelle/],
     ['eksik alan', '{"app":"deadhang","format":1,"data":{"goals":[{"id":"a"}],"goalVersions":[],"entries":[]}}', /bozuk/],
+    ['bozuk program', '{"app":"deadhang","format":2,"data":{"goals":[],"goalVersions":[],"entries":[],"sessions":[],"sets":[],"planDays":[{"id":"x","weekday":0,"from":"2026-12-01","workout":{"name":"a","warmup":0,"blocks":[{"id":"b"}]}}]}}', /bozuk/],
   ])('reddeder: %s', (_ad, text, message) => expect(() => parseBackup(text)).toThrow(message))
 })

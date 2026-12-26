@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { addGoal } from './helpers'
+import { addGoal, useTemplate } from './helpers'
 
 test('ilk açılış, hedef ekleme, hızlı ekleme, geri alma, yenileme', async ({ page }) => {
   await page.goto('')
@@ -95,7 +95,7 @@ test('yedek dışa aktarılır, onayla geri yüklenir; bozuk dosya veriyi bozmaz
   await input.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
   await expect(page.getByRole('alert')).toContainText('Deadhang yedeği değil')
   await input.setInputFiles({ name: 'y.json', mimeType: 'application/json', buffer })
-  await expect(page.getByRole('alertdialog')).toContainText('1 hedef ve 1 kayıt')
+  await expect(page.getByRole('alertdialog')).toContainText('1 hedef, 1 kayıt ve 0 antrenman')
   await page.getByRole('button', { name: 'Verimin yerine koy' }).click()
   await expect(page.getByText('Yedek yüklendi')).toBeVisible()
   await page.goto('#/')
@@ -106,9 +106,10 @@ test('yedek dışa aktarılır, onayla geri yüklenir; bozuk dosya veriyi bozmaz
 test('dokunma alanları en az 48 px, yatay taşma yok', async ({ page }) => {
   await addGoal(page, 'Su')
   await addGoal(page, 'Yürüyüş (adım)')
+  await useTemplate(page, 'Tüm vücut, başlangıç')
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 700 })
-    for (const route of ['#/', '#/hedefler', '#/hedefler/yeni', '#/hedefler/yeni/water', '#/ayarlar', '#/hareketler', '#/hareketler/sinav', '#/onizleme']) {
+    for (const route of ['#/', '#/hedefler', '#/hedefler/yeni', '#/hedefler/yeni/water', '#/ayarlar', '#/hareketler', '#/hareketler/sinav', '#/onizleme', '#/program', '#/program/hazir', '#/program/0', '#/program/1']) {
       await page.goto(route)
       await page.waitForTimeout(100)
       const problems = await page.evaluate(() => {

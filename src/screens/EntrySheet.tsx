@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Icon } from '../components/Icon'
+import { useRef, useState, type FormEvent } from 'react'
+import { Sheet } from '../components/Sheet'
 import { useToast } from '../components/Toast'
 import { putEntry, removeEntry } from '../db/db'
 import type { Entry, GoalProgress } from '../logic/goals'
@@ -16,37 +16,11 @@ export function EntrySheet({ progress, entries, typing, onAdd, onClose }: {
   onAdd: (amount: number) => void
   onClose: () => void
 }) {
-  const { goal, total, target } = progress
-  const ref = useRef<HTMLDialogElement>(null)
+  const { goal, total, target, fromWorkout } = progress
   const input = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const toast = useToast()
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog || dialog.open) return
-    dialog.showModal()
-    if (typing) input.current?.focus()
-    else dialog.focus()
-  }, [typing])
-
-  // iOS klavyesi sayfayı küçültmez, üstünü örter; pencere klavyenin üstünde kalan alana oturtulur.
-  useEffect(() => {
-    const viewport = window.visualViewport
-    if (!viewport) return
-    const place = () => {
-      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
-      ref.current?.style.setProperty('--keyboard', `${covered}px`)
-    }
-    place()
-    viewport.addEventListener('resize', place)
-    viewport.addEventListener('scroll', place)
-    return () => {
-      viewport.removeEventListener('resize', place)
-      viewport.removeEventListener('scroll', place)
-    }
-  }, [])
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -62,21 +36,7 @@ export function EntrySheet({ progress, entries, typing, onAdd, onClose }: {
   }
 
   return (
-    <dialog
-      ref={ref}
-      tabIndex={-1}
-      className="sheet"
-      aria-label={goal.name}
-      onClose={onClose}
-      onClick={(e) => e.target === ref.current && onClose()}
-    >
-      <div className="sheet-body">
-        <header>
-          <h2>{goal.name}</h2>
-          <button className="icon-button" onClick={onClose} aria-label="Kapat">
-            <Icon name="close" />
-          </button>
-        </header>
+    <Sheet title={goal.name} onClose={onClose} focus={typing ? input : undefined}>
         <p className="sheet-total">
           Bugün {formatNumber(total)} / {formatNumber(target)} {goal.unit}
         </p>
@@ -98,10 +58,13 @@ export function EntrySheet({ progress, entries, typing, onAdd, onClose }: {
           <button className="button primary">Ekle</button>
           {error && <p id="amount-error" className="error">{error}</p>}
         </form>
-        {entries.length > 0 && (
+        {(entries.length > 0 || fromWorkout > 0) && (
           <>
             <h3>Bugünün kayıtları</h3>
             <ul className="entries">
+              {fromWorkout > 0 && (
+                <li className="from-workout"><span>Antrenman</span><b>+{formatNumber(fromWorkout)} {goal.unit}</b></li>
+              )}
               {[...entries].sort((a, b) => b.at - a.at).map((e) => (
                 <li key={e.id}>
                   <span>{timeFormat.format(e.at)}</span>
@@ -115,7 +78,6 @@ export function EntrySheet({ progress, entries, typing, onAdd, onClose }: {
           </>
         )}
         <a className="button" href={`#/hedefler/${goal.id}`}>Hedefi düzenle</a>
-      </div>
-    </dialog>
+    </Sheet>
   )
 }

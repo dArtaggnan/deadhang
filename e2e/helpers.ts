@@ -8,3 +8,10 @@ export async function addGoal(page: Page, preset: string, target?: string) {
   await page.getByRole('button', { name: 'Kaydet' }).click()
   await page.getByRole('heading', { name: 'Hedefler' }).waitFor()
 }
+
+/** Haftalık hazır programı uygular. */
+export async function useTemplate(page: Page, name: string) {
+  await page.goto('#/program/hazir')
+  await page.getByRole('button', { name: `${name} programını kullan` }).click()
+  await page.getByRole('heading', { name: 'Program', exact: true }).waitFor()
+}

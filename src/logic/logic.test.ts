@@ -56,11 +56,11 @@ describe('hedef toplama', () => {
   it('planlı olmayan günde ve kaldırıldıktan sonra görünmez', () => {
     const versions = [version('a', '2026-12-01', 10, [0, 2, 4]), version('b', '2026-12-01', 10)]
     const goals = [goal('a'), goal('b', { archivedFrom: day })]
-    expect(progressOn(goals, versions, [], day)).toEqual([])
-    expect(progressOn(goals, versions, [], '2026-12-25').map((p) => p.goal.id)).toEqual(['a', 'b'])
+    expect(progressOn(goals, versions, [], [], day)).toEqual([])
+    expect(progressOn(goals, versions, [], [], '2026-12-25').map((p) => p.goal.id)).toEqual(['a', 'b'])
   })
   it('hedefi aşınca çubuk 1 üzerine çıkmaz, toplam gerçek kalır', () => {
-    const [p] = progressOn([goal('su')], [version('su', day, 1000)], [entry('su', day, 1500)], day)
+    const [p] = progressOn([goal('su')], [version('su', day, 1000)], [entry('su', day, 1500)], [], day)
     expect(p).toMatchObject({ total: 1500, ratio: 1, done: true })
   })
 })

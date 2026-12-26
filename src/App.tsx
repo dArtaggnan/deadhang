@@ -8,8 +8,12 @@ import { Goals } from './screens/Goals'
 import { MoveDetail } from './screens/MoveDetail'
 import { Moves } from './screens/Moves'
 import { NewGoal } from './screens/NewGoal'
+import { PlanDay } from './screens/PlanDay'
 import { Preview } from './screens/Preview'
+import { Program, Templates } from './screens/Program'
+import { SessionScreen } from './screens/Session'
 import { Settings } from './screens/Settings'
+import { SummaryScreen } from './screens/Summary'
 import { Today } from './screens/Today'
 import { useToday } from './useToday'
 
@@ -24,6 +28,13 @@ export function App() {
   const [, section, id, preset] = route.split('/')
   let screen = <Today today={today} />
   if (section === 'hareketler') screen = id ? <MoveDetail key={id} id={id} /> : <Moves />
+  if (section === 'program') {
+    if (!id) screen = <Program today={today} />
+    else if (id === 'hazir') screen = <Templates today={today} />
+    else screen = <PlanDay key={id} weekday={Number(id)} today={today} />
+  }
+  if (section === 'antrenman') screen = <SessionScreen />
+  if (section === 'ozet' && id) screen = <SummaryScreen key={id} id={id} />
   if (section === 'onizleme') screen = <Preview still={id === 'pozlar'} />
   if (section === 'ayarlar') screen = <Settings today={today} />
   if (section === 'hedefler') {
@@ -35,7 +46,7 @@ export function App() {
 
   return (
     <ToastProvider>
-      <UpdateBanner />
+      <UpdateBanner hidden={section === 'antrenman'} />
       {screen}
       {hasTabs(route) && <Tabs route={route} />}
     </ToastProvider>
