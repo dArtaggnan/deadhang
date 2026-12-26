@@ -68,3 +68,88 @@ hang('bar-kürek', 49.5, 12)
 hang('bar-orta', 34, 2)
 hang('bar-üst', 14, -4)
 hang('bar-iniş', 33, 6)
+
+// --- 4. aşama, 1. grup ---
+/** İki çemberin kesişimi: a'dan ra, b'den rb uzaktaki nokta (y yukarı doğru küçük olanı) */
+const meet = (a, ra, b, rb) => {
+  const [dx, dy] = [b.x - a.x, b.y - a.y]
+  const d = Math.hypot(dx, dy)
+  if (d > ra + rb || d < Math.abs(ra - rb)) throw new Error(`kesişmiyor: ${d} / ${ra} ${rb}`)
+  const u = (ra * ra - rb * rb + d * d) / (2 * d)
+  const h = Math.sqrt(ra * ra - u * u)
+  const m = { x: a.x + (dx * u) / d, y: a.y + (dy * u) / d }
+  const p = [{ x: m.x + (dy * h) / d, y: m.y - (dx * h) / d }, { x: m.x - (dy * h) / d, y: m.y + (dx * h) / d }]
+  return p[0].y < p[1].y ? p[0] : p[1]
+}
+const deg = (v) => (v * 180) / Math.PI
+
+/** Düz gövdeyle şınav: ayak veya diz `base`te, el `h`de, omuz ile el arası `arm` */
+const press = (name, { base = zero, h, arm, foot, hand = 90, spine = 0, neck = -12 }) => {
+  const off = ballFrom(zero, foot)
+  const ankle = { x: base.x - off.x, y: base.y - off.y }
+  const s = meet(ankle, bodyLength, h, arm)
+  const slope = deg(Math.atan2(ankle.y - s.y, s.x - ankle.x))
+  const hip = { x: ankle.x + 87 * cos(slope), y: ankle.y - 87 * sin(slope) }
+  solve(name, { hip, base: { torso: 90 - slope - spine / 2, spine, neck: neck - spine / 2, hip: -spine / 2 }, foot, hand, targets: [['hand', h.x, h.y], ['farHand', h.x, h.y]] })
+}
+const wall = { h: { x: 66, y: -134 }, hand: 180 }
+press('duvar-0', { ...wall, arm: 56, foot: 90, spine: 4, neck: -4 })
+press('duvar-1', { ...wall, arm: 41, foot: 88, spine: 1, neck: -5 })
+press('duvar-2', { ...wall, arm: 25, foot: 84, spine: -2, neck: -6 })
+press('duvar-3', { ...wall, arm: 38, foot: 87, spine: 0, neck: -4 })
+const bench = { h: { x: 127, y: -46 } }
+press('egim-0', { ...bench, arm: 56.3, foot: 42, spine: 5 })
+press('egim-1', { ...bench, arm: 41, foot: 41, spine: 1, neck: -13 })
+press('egim-2', { ...bench, arm: 22.5, foot: 39, spine: -3, neck: -14 })
+press('egim-3', { ...bench, arm: 37, foot: 41, spine: -1, neck: -10 })
+const high = { base: { x: 0, y: -40 }, h: { x: 138, y: -4 } }
+press('dec-0', { ...high, arm: 56, foot: 4, spine: 5, neck: -16 })
+press('dec-1', { ...high, arm: 41, foot: 0, spine: 1, neck: -17 })
+press('dec-2', { ...high, arm: 24, foot: -5, spine: -3, neck: -18 })
+press('dec-3', { ...high, arm: 37, foot: -1, spine: -1, neck: -14 })
+
+/** Diz şınavı: diz sabit, bilekler havada */
+const knee = (name, arm, spine, neck = -12) => {
+  const k = { x: 0, y: -5.9 }
+  const s = meet(k, BONE.thigh + BONE.torso, { x: 84, y: -4 }, arm)
+  const slope = deg(Math.atan2(k.y - s.y, s.x - k.x))
+  const hip = { x: 44 * cos(slope), y: k.y - 44 * sin(slope) }
+  const torso = 90 - slope - spine / 2
+  solve(name, { hip, base: { torso, spine, neck: neck - spine / 2, hip: -spine / 2, knee: 125 - (90 - slope), ankle: -28 }, hand: 90, targets: [['hand', 84, -4], ['farHand', 84, -4]] })
+}
+knee('diz-0', 56.3, 5); knee('diz-1', 41, 1, -13); knee('diz-2', 22.5, -3, -14); knee('diz-3', 37, -1, -10)
+
+/** Pike: kalça yukarıda, bacaklar düz, baş ellerin önüne iner */
+const pike = (name, hipX, sh, foot, spine, neck) => {
+  const off = ballFrom(zero, foot)
+  const ankle = { x: -off.x, y: -off.y }
+  const hip = { x: hipX, y: ankle.y - Math.sqrt(86.8 ** 2 - (hipX - ankle.x) ** 2) }
+  const torso = 90 + deg(Math.asin((sh - -hip.y) / -50)) - spine / 2
+  solve(name, { hip, base: { torso, spine, neck }, foot, hand: 90, farFoot: foot, targets: [['hand', 95, -4], ['farHand', 95, -4], ['ball', 0, 0], ['farBall', 4, 0]] })
+}
+pike('pike-0', 37, 51, 40, 0, -6); pike('pike-1', 48, 43, 37, 0, -10); pike('pike-2', 60, 34, 34, 0, -16); pike('pike-3', 50, 42.5, 36, 0, -10)
+
+/** Dip: el sabit; omuz konumu ve gövde eğimi verilir. feet: ayak parmağının x'i (yoksa bacaklar havada) */
+const dip = (name, s, torso, h, { feet, ...base }, hand) => {
+  const hip = { x: s.x - 50 * sin(torso), y: s.y + 50 * cos(torso) }
+  const legs = feet === undefined ? [] : [['ball', feet, 0], ['farBall', feet + 4, 0]]
+  solve(name, { hip, base: { torso, ...base }, hand, foot: feet === undefined ? undefined : 90, targets: [['hand', h.x, h.y], ['farHand', h.x, h.y], ...legs] })
+}
+const edge = { x: -10, y: -48 }
+dip('bench-0', { x: 2, y: -102.6 }, -10, edge, { feet: 82, neck: 4 }, 90)
+dip('bench-1', { x: 5, y: -95 }, -9, edge, { feet: 82, neck: 4 }, 90)
+dip('bench-2', { x: 10, y: -86.5 }, -7, edge, { feet: 82, neck: 2 }, 90)
+dip('bench-3', { x: 6, y: -93 }, -9, edge, { feet: 82, neck: 4 }, 90)
+dip('dip-0', { x: 4, y: -56 }, 7, zero, { neck: -4, hip: 12, knee: 78, ankle: -25 }, 0)
+dip('dip-1', { x: 10, y: -44 }, 17, zero, { neck: -10, hip: 16, knee: 82, ankle: -25 }, 0)
+dip('dip-2', { x: 16, y: -30 }, 25, zero, { neck: -16, hip: 20, knee: 86, ankle: -25 }, 0)
+dip('dip-3', { x: 12, y: -42 }, 20, zero, { neck: -10, hip: 17, knee: 82, ankle: -25 }, 0)
+
+/** Önden görünüm: omuz yüksekliğinden gövde eğimi, yana kaymadan sway */
+const front = (name, height, x = 0) => {
+  const sway = deg(Math.asin(x / bodyLength))
+  console.log(name.padEnd(11), JSON.stringify(round({ torso: 90 - deg(Math.asin((height - 15) / (bodyLength * cos(sway)))), sway })))
+}
+front('genis-0', 54.6); front('genis-1', 41); front('genis-2', 25); front('genis-3', 38)
+front('elmas-0', 57); front('elmas-1', 43); front('elmas-2', 27); front('elmas-3', 40)
+front('archer-0', 50.5); front('archer-1', 38, 11); front('archer-2', 24.5, 21.5); front('archer-3', 36, 12)

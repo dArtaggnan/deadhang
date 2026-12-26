@@ -3,10 +3,11 @@ import { useState } from 'react'
 import { Icon } from '../components/Icon'
 import { useToast } from '../components/Toast'
 import { activeSession, addEntry, beginSession, changeSession, db, removeEntry } from '../db/db'
-import { fromDay, WEEKDAYS, weekdayOf, type Day } from '../logic/day'
+import { addDays, fromDay, WEEKDAYS, WEEKDAYS_SHORT, weekdayOf, type Day } from '../logic/day'
 import { progressOn, type Goal, type GoalProgress } from '../logic/goals'
 import { formatNumber } from '../logic/number'
 import { currentStep, resume, summarize, type Session, type Summary } from '../logic/session'
+import { historyOf, type DayMark } from '../logic/streak'
 import { formatClock, workoutOn, type Workout } from '../logic/workout'
 import { go } from '../router'
 import { unlockSound } from '../sound'
@@ -19,24 +20,31 @@ export function Today({ today }: { today: Day }) {
   const [sheet, setSheet] = useState<{ id: string; typing: boolean } | null>(null)
   const toast = useToast()
   const data = useLiveQuery(async () => {
-    const [goals, versions, entries, sets, plan, active, finished] = await Promise.all([
+    const [goals, versions, allEntries, allSets, plan, active, sessions] = await Promise.all([
       db.goals.toArray(),
       db.goalVersions.toArray(),
-      db.entries.where('day').equals(today).toArray(),
-      db.sets.where('day').equals(today).toArray(),
+      db.entries.toArray(),
+      db.sets.toArray(),
       db.planDays.toArray(),
       activeSession(),
-      db.sessions.where('day').equals(today).filter((s) => s.status === 'done').sortBy('startedAt'),
+      db.sessions.orderBy('day').toArray(),
     ])
+    const entries = allEntries.filter((e) => e.day === today)
+    const sets = allSets.filter((s) => s.day === today)
+    const finished = sessions.filter((s) => s.day === today && s.status === 'done').sort((a, b) => a.startedAt - b.startedAt)
+    const history = historyOf({ goals, versions, entries: allEntries, sets: allSets, plan, sessions })
+    const week = [6, 5, 4, 3, 2, 1, 0].map((back) => addDays(today, -back)).map((day) => ({
+      day, mark: history.first !== null && day >= history.first ? history.markOf(day) : null,
+    }))
     const hasGoals = goals.some((g) => !g.archivedFrom || today < g.archivedFrom)
     const last = finished.at(-1)
     const training: Training = {
       active,
       workout: workoutOn(plan, weekdayOf(today), today),
       planned: plan.some((p) => p.workout),
-      done: last && { session: last, summary: summarize(await db.sets.where('sessionId').equals(last.id).toArray()) },
+      done: last && { session: last, summary: summarize(allSets.filter((s) => s.sessionId === last.id)) },
     }
-    return { list: progressOn(goals, versions, entries, sets, today), entries, hasGoals, training }
+    return { list: progressOn(goals, versions, entries, sets, today), entries, hasGoals, training, week, streak: history.streak(today) }
   }, [today])
 
   async function add(goal: Goal, amount: number) {
@@ -71,6 +79,7 @@ export function Today({ today }: { today: Day }) {
             <p>{done} / {list.length} hedef tamam</p>
           </div>
         )}
+        {data && !firstRun && <Streak count={data.streak} week={data.week} today={today} />}
       </header>
       <main className="page">
         {data && !firstRun && <TrainingCard {...data.training} />}
@@ -117,6 +126,29 @@ export function Today({ today }: { today: Day }) {
       )}
       </main>
     </>
+  )
+}
+
+const MARK_LABEL: Record<DayMark, string> = { done: 'tamam', rest: 'dinlenme', open: 'tamamlanan yok' }
+
+/** Günlük seri ve son 7 gün. Boş kalan gün yalnızca boş görünür, uyarı veya kırık işareti yoktur. */
+function Streak({ count, week, today }: { count: number; week: { day: Day; mark: DayMark | null }[]; today: Day }) {
+  return (
+    <div className="streak">
+      <p>{count > 0 ? <><b>{count}</b> günlük seri</> : 'Son 7 gün'}</p>
+      <ol aria-label="Son 7 gün">
+        {week.map(({ day, mark }) => {
+          const name = WEEKDAYS[weekdayOf(day)]
+          const waiting = day === today && mark !== 'done'
+          return (
+            <li key={day} className={`${mark ?? 'rest'}${day === today ? ' now' : ''}`} aria-label={`${name}: ${waiting ? 'bugün' : mark ? MARK_LABEL[mark] : 'henüz kayıt yok'}`}>
+              <i>{mark === 'done' && <Icon name="check" />}</i>
+              <span aria-hidden="true">{WEEKDAYS_SHORT[weekdayOf(day)]}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
   )
 }
 

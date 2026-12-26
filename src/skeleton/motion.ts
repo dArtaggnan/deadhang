@@ -1,4 +1,4 @@
-import { BONE, buildBody, FAR, FAR_LYING, lerp, mirrorBody, partOf, reach, sub, type Body, type JointKey, type Part, type Pose, type Vec, type View } from './rig'
+import { BONE, buildBody, buildFront, FAR, FAR_LYING, lerp, mirrorBody, partOf, reach, sub, type Body, type Grips, type JointKey, type Part, type Pose, type Vec, type View } from './rig'
 
 export interface Frame {
   pose: Pose
@@ -16,6 +16,14 @@ export interface Contact {
   during?: number[]
 }
 
+/**
+ * wall: x'ten sağa duvar. bench: x ile x+w arasında, üst yüzeyi `top` yüksekliğinde sehpa.
+ * rail: üst yüzeyi `top` yüksekliğinde paralel bar.
+ */
+export type Prop =
+  | { kind: 'wall'; x: number }
+  | { kind: 'bench' | 'rail'; x: number; w: number; top: number }
+
 export interface Motion {
   view: View
   frames: Frame[]
@@ -29,6 +37,10 @@ export interface Motion {
   ground?: boolean
   /** Barfiks barının yüksekliği */
   bar?: number
+  /** Duvar, sehpa, paralel bar */
+  props?: Prop[]
+  /** Önden görünümde ellerin yerdeki yeri */
+  grips?: Grips
   /** Gövde yatay: uzak uzuvlar yukarı kaydırılmaz */
   lying?: boolean
   /** Sabit duruş: karelerin arası yalnızca nefes */
@@ -56,7 +68,7 @@ const BLEND = 0.34
 
 interface Channel { values: number[]; slopes: number[]; lag: number }
 type ChannelKey =
-  | 'torso' | 'spine' | 'head' | 'clavicle'
+  | 'torso' | 'spine' | 'head' | 'clavicle' | 'sway' | 'flare' | 'farFlare'
   | 'shoulder' | 'elbow' | 'hand' | 'hip' | 'knee' | 'foot'
   | 'farShoulder' | 'farElbow' | 'farHand' | 'farHip' | 'farKnee' | 'farFoot'
 interface Track { times: number[]; duration: number; channels: Record<ChannelKey, Channel>; fixedHand: { near: boolean; far: boolean } }
@@ -118,6 +130,9 @@ function trackOf(m: Motion): Track {
       torso: channel((p) => p.torso),
       spine: channel((p) => p.spine),
       clavicle: channel((p) => p.clavicle),
+      sway: channel((p) => p.sway),
+      flare: channel((p) => p.flare),
+      farFlare: channel((p) => p.farFlare),
       head: channel((p) => chest(p) + p.neck, LAG.head),
       shoulder: channel((p) => p.shoulder, fixedHand.near ? 0 : LAG.shoulder),
       elbow: channel((p) => p.elbow, fixedHand.near ? 0 : LAG.elbow),
@@ -165,6 +180,7 @@ function poseAt(m: Motion, time: number): Pose {
   const [fs, fe, fh, fhip, fk, ff] = [read('farShoulder'), read('farElbow'), read('farHand'), read('farHip'), read('farKnee'), read('farFoot')]
   return {
     torso, spine, clavicle: read('clavicle'), neck: read('head') - chest,
+    sway: read('sway'), flare: read('flare'), farFlare: read('farFlare'),
     shoulder, elbow, wrist: track.fixedHand.near ? hand - shoulder - elbow + chest : hand,
     hip, knee, ankle: foot - hip + pelvis + knee,
     farShoulder: fs, farElbow: fe, farWrist: track.fixedHand.far ? fh - fs - fe + chest : fh,
@@ -173,6 +189,7 @@ function poseAt(m: Motion, time: number): Pose {
 }
 
 function placed(m: Motion, p: Pose): Body {
+  if (m.view === 'front') return buildFront(p, m.grips!)
   const far = m.lying ? FAR_LYING : FAR
   const raw = buildBody(p, m.view, undefined, far)
   return buildBody(p, m.view, sub(m.root.at, partOf(raw, m.root.part)), far)
@@ -204,8 +221,9 @@ function gripAt(m: Motion, c: Contact, time: number): number {
   return best
 }
 
-const mirrored = (m: Motion) =>
-  m.view === 'back' && m.frames.every(({ pose: p }) =>
+export const mirrored = (m: Motion) =>
+  m.view !== 'side' && m.frames.every(({ pose: p }) =>
+    p.sway === 0 && p.flare === p.farFlare &&
     (['shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle'] as const).every((k) =>
       p[k] === p[`far${k[0]!.toUpperCase()}${k.slice(1)}` as JointKey]))
 
@@ -224,7 +242,7 @@ export function sample(m: Motion, seconds: number): Sample {
   const time = wrap(seconds, duration)
   let body = placed(m, poseAt(m, time))
 
-  const pinned: Part[] = [m.root.part]
+  const pinned: Part[] = m.view === 'front' ? [m.root.part, 'hand', 'farHand'] : [m.root.part]
   const planted = { near: m.root.part === 'ball' ? 1 : 0, far: m.root.part === 'farBall' ? 1 : 0 }
   const targets = contactTargets(m)
   ;(m.contacts ?? []).forEach((c, i) => {

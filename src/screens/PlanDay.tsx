@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { exerciseLine, ExerciseSearch } from '../components/ExerciseSearch'
 import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
 import { Sheet } from '../components/Sheet'
 import { Stepper } from '../components/Stepper'
 import { useToast } from '../components/Toast'
-import { CATEGORIES, EXERCISES, exerciseName } from '../data/exercises'
+import { exerciseName } from '../data/exercises'
 import { TEMPLATES } from '../data/templates'
 import { planUndo, savePlanDay, transferPlanDay } from '../db/db'
 import { WEEKDAYS, type Day } from '../logic/day'
@@ -213,13 +214,17 @@ function Editor({ weekday, workout: stored, week, today, onClear }: {
 
       {adding && (
         <Sheet title={adding === 'new' ? 'Hareket ekle' : 'Gruba hareket ekle'} onClose={() => setAdding(null)}>
-          <ul className="link-list pick">
-            {EXERCISES.map((e) => (
-              <li key={e.id}>
-                <button onClick={() => add(e.id)}><b>{e.name}</b><small>{CATEGORIES[e.category]}</small></button>
-              </li>
-            ))}
-          </ul>
+          <ExerciseSearch>
+            {(list) => (
+              <ul className="link-list pick">
+                {list.map((e) => (
+                  <li key={e.id}>
+                    <button onClick={() => add(e.id)}><b>{e.name}</b><small>{exerciseLine(e)}</small></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ExerciseSearch>
         </Sheet>
       )}
 

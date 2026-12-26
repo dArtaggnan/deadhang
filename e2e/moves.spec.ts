@@ -7,7 +7,7 @@ const drawing = (figure: Locator) =>
 test('hareket listesi, ayrıntı, durdurma ve yavaşlatma', async ({ page }) => {
   await page.goto('')
   await page.getByRole('navigation').getByRole('link', { name: 'Hareketler' }).click()
-  await expect(page.locator('.moves li')).toHaveCount(6)
+  await expect(page.locator('.moves li')).toHaveCount(16)
   await page.getByRole('link', { name: /Şınav/ }).click()
   await expect(page.getByText('Push-up')).toBeVisible()
   await expect(page.getByText('Göğüs, Arka kol')).toBeVisible()
@@ -39,13 +39,38 @@ test('hareketi azalt ayarında kendiliğinden oynamaz, istenirse oynar', async (
   await expect.poll(() => drawing(figure)).not.toBe(first)
 })
 
-test('önizleme 6 hareketi yan yana oynatır', async ({ page }) => {
+test('önizleme bütün hareketleri yan yana oynatır', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 900 })
   await page.goto('#/onizleme')
   const figures = page.locator('.preview-grid svg')
-  await expect(figures).toHaveCount(6)
-  for (let i = 0; i < 6; i++) {
+  await expect(figures).toHaveCount(16)
+  for (let i = 0; i < 16; i++) {
+    await figures.nth(i).scrollIntoViewIfNeeded() // yalnızca görünen figürler oynar
     const before = await drawing(figures.nth(i))
     await expect.poll(() => drawing(figures.nth(i))).not.toBe(before)
   }
+})
+
+test('arama ve süzgeçler; antrenmana hareket eklerken de çalışır', async ({ page }) => {
+  await page.goto('#/hareketler')
+  const items = page.locator('.moves li')
+  await page.getByLabel('Hareket ara').fill('elmas sinav')
+  await expect(items).toHaveCount(1)
+  await expect(items).toContainText('Elmas şınav')
+  await page.getByRole('button', { name: 'Temizle' }).click()
+  await expect(items).toHaveCount(16)
+  await page.getByLabel('Kategori').selectOption({ label: 'İtiş' })
+  await page.getByLabel('Zorluk').selectOption({ label: 'Zorluk 1' })
+  await expect(items).toHaveCount(3)
+  await page.getByLabel('Ekipman').selectOption({ label: 'Paralel bar' })
+  await expect(page.locator('.search-count')).toContainText('0 hareket')
+  await page.getByLabel('Zorluk').selectOption({ label: 'Zorluk' })
+  await expect(items).toContainText(['Paralel dip'])
+
+  await page.goto('#/program/2')
+  await page.getByRole('button', { name: 'Boş antrenman' }).click()
+  await page.getByRole('button', { name: 'Hareket ekle' }).click()
+  await page.getByRole('dialog').getByLabel('Hareket ara').fill('pike')
+  await page.getByRole('dialog').getByRole('button', { name: /Pike/ }).click()
+  await expect(page.locator('.plan-editor .pick li')).toContainText('Pike şınav')
 })

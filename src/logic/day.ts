@@ -13,6 +13,12 @@ export function fromDay(day: Day): Date {
   return new Date(y, m - 1, d, 12)
 }
 
+export function addDays(day: Day, by: number): Day {
+  const date = fromDay(day)
+  date.setDate(date.getDate() + by)
+  return toDay(date)
+}
+
 /** 0 = Pazartesi ... 6 = Pazar */
 export function weekdayOf(day: Day): number {
   return (fromDay(day).getDay() + 6) % 7

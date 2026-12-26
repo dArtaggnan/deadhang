@@ -8,7 +8,7 @@ const COLS = Number(process.env.COLS ?? 6), N = Number(process.env.N ?? 18)
 mkdirSync('e2e/shots', { recursive: true })
 const vite = await createServer({ server: { port: 0, middlewareMode: false }, logLevel: 'error', plugins: [] })
 const { EXERCISES } = await vite.ssrLoadModule('/src/data/exercises.ts')
-const { groupsAt, viewBoxOf } = await vite.ssrLoadModule('/src/skeleton/Figure.tsx')
+const { groupsAt, propRects, viewBoxOf } = await vite.ssrLoadModule('/src/skeleton/Figure.tsx')
 const { durationOf } = await vite.ssrLoadModule('/src/skeleton/motion.ts')
 const { readFileSync } = await import('node:fs')
 const css = readFileSync('src/styles/figure.css', 'utf8')
@@ -18,7 +18,7 @@ await Promise.all(EXERCISES.filter((e) => !only.length || only.includes(e.id)).m
   const m = e.motion, T = durationOf(m), b = viewBoxOf(m)
   const tone = (k) => (k && e.primary.includes(k) ? ' primary' : k && e.secondary.includes(k) ? ' secondary' : '')
   const svg = (t) => `<div class="stage"><svg class="figure" viewBox="${b.x} ${b.y} ${b.w} ${b.h}">` +
-    (m.bar !== undefined ? `<rect class="prop-bar" x="${b.x}" y="${m.bar - 2.2}" width="${b.w}" height="4.4"/>` : '') +
+    propRects(m).map((r) => `<rect class="${r.className}" x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}"/>`).join('') +
     groupsAt(m, t).map((g) => `<g class="${g.far ? 'far' : ''}"><path class="edge" d="${g.shapes.filter((s) => s.tone !== 'belly').map((s) => s.d).join('')}"/>${g.shapes.map((s) => `<path class="${s.tone + tone(s.muscle)}" d="${s.d}"/>`).join('')}</g>`).join('') +
     (m.ground ? `<rect class="prop-ground" x="${b.x}" y="0" width="${b.w}" height="3"/>` : '') + `</svg><small>${t.toFixed(2)}</small></div>`
   const page = await browser.newPage({ viewport: { width: 1560, height: 600 } })

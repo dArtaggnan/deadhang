@@ -6,7 +6,7 @@ test('ilk açılış, hedef ekleme, hızlı ekleme, geri alma, yenileme', async 
   await page.goto('')
   await expect(page.getByRole('heading', { name: 'İlk hedefini ekle' })).toBeVisible()
   await addGoal(page, 'Su')
-  const row = page.getByRole('listitem').filter({ hasText: 'Su' })
+  const row = page.locator('.goals > li').filter({ hasText: 'Su' })
   await row.getByRole('button', { name: 'Su +250 ml' }).click()
   await row.getByRole('button', { name: 'Su +500 ml' }).click()
   await expect(row).toContainText('750 / 2.000 ml')
@@ -18,7 +18,7 @@ test('ilk açılış, hedef ekleme, hızlı ekleme, geri alma, yenileme', async 
 
 test('başka miktar, geçersiz giriş, kayıt silme ve geri alma', async ({ page }) => {
   await addGoal(page, 'Uyku')
-  const row = page.getByRole('listitem').filter({ hasText: 'Uyku' })
+  const row = page.locator('.goals > li').filter({ hasText: 'Uyku' })
   await row.getByRole('button', { name: 'Uyku için başka miktar' }).click()
   const sheet = page.getByRole('dialog', { name: 'Uyku' })
   await sheet.getByLabel('Miktar').fill('abc')
@@ -71,10 +71,10 @@ test('gece yarısı geçince yeni gün boş başlar', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-26T23:58:00+03:00') })
   await addGoal(page, 'Su')
   await page.getByRole('button', { name: 'Su +250 ml' }).click()
-  await expect(page.getByRole('listitem')).toContainText('250 / 2.000')
+  await expect(page.locator('.goal')).toContainText('250 / 2.000')
   await page.clock.fastForward('05:00')
   await expect(page.getByRole('heading', { name: 'Pazar', exact: true })).toBeVisible()
-  await expect(page.getByRole('listitem')).toContainText('0 / 2.000')
+  await expect(page.locator('.goal')).toContainText('0 / 2.000')
 })
 
 test('yedek dışa aktarılır, onayla geri yüklenir; bozuk dosya veriyi bozmaz', async ({ page }) => {
@@ -99,8 +99,8 @@ test('yedek dışa aktarılır, onayla geri yüklenir; bozuk dosya veriyi bozmaz
   await page.getByRole('button', { name: 'Verimin yerine koy' }).click()
   await expect(page.getByText('Yedek yüklendi')).toBeVisible()
   await page.goto('#/')
-  await expect(page.getByRole('listitem')).toHaveCount(1)
-  await expect(page.getByRole('listitem')).toContainText('250 / 2.000 ml')
+  await expect(page.locator('.goal')).toHaveCount(1)
+  await expect(page.locator('.goal')).toContainText('250 / 2.000 ml')
 })
 
 test('dokunma alanları en az 48 px, yatay taşma yok', async ({ page }) => {
@@ -133,4 +133,28 @@ test('bildirim başka ekrana geçince kapanır', async ({ page }) => {
   await page.waitForTimeout(600)
   await page.getByRole('link', { name: 'Hareketler' }).click()
   await expect(page.locator('.toast')).toHaveCount(0, { timeout: 1000 })
+})
+
+test('günlük seri: üst üste günler sayılır, boş gün yeniden başlatır', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-21T10:00:00+03:00') }) // Pazartesi
+  await addGoal(page, 'Su')
+  const streak = page.locator('.streak')
+  const drink = async () => { for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Su +500 ml' }).click() }
+  const nextDay = async (day: number) => {
+    await page.clock.setSystemTime(new Date(`2026-12-${day}T10:00:00+03:00`))
+    await page.reload()
+  }
+  await expect(streak).toContainText('Son 7 gün')
+  await drink()
+  await expect(streak.locator('p')).toHaveText('1 günlük seri')
+  await nextDay(22)
+  await expect(streak.locator('p')).toHaveText('1 günlük seri') // bugün henüz bitmedi
+  await expect(streak.getByRole('listitem', { name: 'Salı: bugün' })).toBeVisible()
+  await drink()
+  await expect(streak.locator('p')).toHaveText('2 günlük seri')
+  await page.getByRole('button', { name: 'Geri al' }).last().click()
+  await expect(streak.locator('p')).toHaveText('1 günlük seri')
+  await nextDay(24)
+  await expect(streak.locator('p')).toHaveText('Son 7 gün')
+  await expect(streak.getByRole('listitem', { name: 'Pazartesi: tamam' })).toBeVisible()
 })

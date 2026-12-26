@@ -12,7 +12,7 @@ Tek kullanıcılı, Türkçe calisthenics ve günlük hedef takip uygulaması. G
 1. Temel yapı, tasarım, günlük hedefler, Bugün ekranı, PWA, JSON yedekleme, GitHub Pages yayını.
 2. İskelet sistemi ve 6 hareket (şınav, barfiks, squat, plank, lunge, leg raise), `#/onizleme`. Animasyon kalitesi onaylanmadan diğer hareketlere geçilmez.
 3. Haftalık program, şablonlar ve süreli oturum, bu 6 hareketle uçtan uca.
-4. Kalan 54 hareket, onarlı gruplar.
+4. Kalan 54 hareket, onarlı gruplar; her grubun sonunda dur. Yapılan: 1. grup (duvar, eğimli, diz, geniş, elmas, decline, archer, pike şınav, bench dip, paralel dip). Hazır programlar son grupta güncellenecek.
 5. Geçmiş, grafikler, ilerleme önerileri.
 
 Sekmeler ancak ekranları hazır olunca görünür.
@@ -40,6 +40,10 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - İçe aktarma önce doğrular, onay alır, sonra cihazdaki verinin **yerine geçer** (birleştirme yok).
 - Şema değişince Dexie sürümünü artır ve eski yedeklerin açıldığını test et. Şu an Dexie 2, yedek biçimi 2; biçim 1 yedekler `parseBackup` içinde yükseltilir.
 
+## Günlük seri
+- `logic/streak.ts`: en az bir hedefin veya antrenmanın tamamlandığı gün seriyi uzatır. Programdaki dinlenme günü ve hiçbir şeyin planlı olmadığı gün seriyi ne uzatır ne bozar. Bugün bitmeden seri bozulmaz.
+- Seri saklanmaz, kayıtlardan hesaplanır. Bugün ekranında sayı ve son 7 gün görünür; takvim, oran ve grafikler 5. aşamada aynı `historyOf` ile yapılacak.
+
 ## Program ve oturum
 - `planDays`: haftanın günü başına, yürürlük tarihiyle antrenman veya `null` (dinlenme). Her gün kendi bağımsız kopyasını taşır. Geçmiş program değişmez; 5. aşamadaki seri ve oran buna dayanacak.
 - Blok türleri: `single`, `superset` (arada dinlenme yok), `circuit` (kısa geçiş). `buildSteps` antrenmanı ısınma/set/dinlenme adımlarına açar.
@@ -65,6 +69,8 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Pozlar `src/data/motions.ts` içinde yalnızca eklem açılarıdır. Yeni hareket: açıları yaz, `root` ve `contacts` ile sabit noktaları belirt, testleri çalıştır, üç pozun görüntüsüne **gözle bak**.
 - Robot gibi görünmesin: figür ara pozlarda durmaz (hız korunur), serbest kollar ve baş gövdeyi biraz geriden izler, `hold` yalnızca dönüş noktalarında ve en çok 0,15 sn. Bir tekrar yaklaşık 2,5-3 sn; iniş çıkıştan yavaş.
 - Her hareketi gerçek evreleriyle yaz (ör. lunge: topuk kalkışı, savurma, basış, dip, itiş, dönüş); iki uç poz yetmez.
+- Üç görünüm var: `side`, `back` ve `front`. `front`, yüzüstü duran kişiye baş tarafından bakar; yandan ayırt edilmeyen şınav türleri içindir. Kollar üç boyutta çözülür (`grips`, `flare`, `sway`), kemik boyu derinlikle birlikte sabittir.
+- Nesneler `props` ile verilir: `wall`, `bench`, `rail`. Diz üstü hareketlerde kök nokta `knee` olur.
 - Arkadan görünümde sol yan sağın birebir aynasıdır (`mirrorBody`). Yatay hareketlerde `lying: true`.
 - Uzuv boyu sabit, temas eden el/ayak kaymaz, eklem ters bükülmez, zemine batmaz, kareler arası sıçrama olmaz. Hepsi `skeleton.test.ts` ile her harekette denetlenir.
 - Ana kas kırmızı, yardımcı kas soluk kırmızı. Yalnızca görünen figürler çalışır (IntersectionObserver).

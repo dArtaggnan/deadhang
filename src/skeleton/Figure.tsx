@@ -5,6 +5,8 @@ import type { Muscle } from './muscles'
 
 const ASPECT = 4 / 3
 const PAD = 9
+/** face: duvarın derinlik hissi veren açık yüzü; uzak el ona basar */
+const WALL = { face: 4, w: 9 }
 
 const framesCache = new WeakMap<Motion, { x: number; y: number; w: number; h: number }>()
 
@@ -30,6 +32,10 @@ export function viewBoxOf(m: Motion) {
     }
   }
   if (m.ground) y1 = Math.max(y1, 4)
+  for (const p of m.props ?? []) {
+    if (p.kind === 'wall') { x1 = Math.max(x1, p.x + WALL.face + WALL.w); continue }
+    x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + p.w); y0 = Math.min(y0, -p.top)
+  }
   if (m.bar !== undefined) y0 = Math.min(y0, m.bar - 6)
   x0 -= PAD; x1 += PAD; y0 -= PAD; y1 += PAD
   let w = x1 - x0
@@ -40,6 +46,29 @@ export function viewBoxOf(m: Motion) {
   const box = { x: x0, y: y0, w, h }
   framesCache.set(m, box)
   return box
+}
+
+export interface PropRect { className: string; x: number; y: number; width: number; height: number }
+
+/** Zemin dışındaki nesneler; figürün arkasına çizilir. */
+export function propRects(m: Motion): PropRect[] {
+  const box = viewBoxOf(m)
+  const rects: PropRect[] = []
+  if (m.bar !== undefined) rects.push({ className: 'prop-bar', x: box.x, y: m.bar - 2.2, width: box.w, height: 4.4 })
+  const floor = m.ground ? 0 : box.y + box.h
+  for (const p of m.props ?? []) {
+    if (p.kind === 'wall') {
+      rects.push({ className: 'prop-leg', x: p.x, y: box.y, width: WALL.face, height: floor - box.y })
+      rects.push({ className: 'prop-bar', x: p.x + WALL.face, y: box.y, width: WALL.w, height: floor - box.y })
+      continue
+    }
+    const [slab, leg, inset] = p.kind === 'bench' ? [7, 5, 4] : [4.4, 4.4, 10]
+    for (const x of [p.x + inset, p.x + p.w - inset - leg]) {
+      rects.push({ className: 'prop-leg', x, y: -p.top + slab, width: leg, height: floor + p.top - slab })
+    }
+    rects.push({ className: 'prop-bar', x: p.x, y: -p.top, width: p.w, height: slab })
+  }
+  return rects
 }
 
 export function groupsAt(m: Motion, seconds: number): Group[] {
@@ -102,7 +131,7 @@ export function Figure({ motion, primary, secondary = [], label, speed = 1, play
 
   return (
     <svg ref={svg} className="figure" viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label={label}>
-      {motion.bar !== undefined && <rect className="prop-bar" x={box.x} y={motion.bar - 2.2} width={box.w} height={4.4} />}
+      {propRects(motion).map((r, i) => <rect key={i} {...r} />)}
       {groups.map((g) => (
         <g key={g.id} className={g.far ? 'far' : undefined}>
           <path data-edge="" className="edge" d={edgeOf(g)} />
