@@ -5,6 +5,7 @@ import { UpdateBanner } from './components/UpdateBanner'
 import { useRoute } from './router'
 import { GoalForm } from './screens/GoalForm'
 import { Goals } from './screens/Goals'
+import { History } from './screens/History'
 import { MoveDetail } from './screens/MoveDetail'
 import { Moves, movesView } from './screens/Moves'
 import { NewGoal } from './screens/NewGoal'
@@ -38,13 +39,14 @@ export function App() {
     else if (id === 'hazir') screen = <Templates today={today} />
     else screen = <PlanDay key={id} weekday={Number(id)} today={today} />
   }
+  if (section === 'gecmis') screen = <History today={today} />
   if (section === 'profil') {
     if (id === 'bilgiler') screen = <ProfileForm today={today} />
     else if (id === 'plan') screen = <PersonalPlan today={today} />
     else screen = <ProfileScreen today={today} />
   }
   if (section === 'antrenman') screen = <SessionScreen />
-  if (section === 'ozet' && id) screen = <SummaryScreen key={id} id={id} />
+  if (section === 'ozet' && id) screen = <SummaryScreen key={id} id={id} today={today} />
   if (section === 'onizleme') screen = <Preview still={id === 'pozlar'} />
   if (section === 'ayarlar') screen = <Settings today={today} />
   if (section === 'hatirlatmalar') screen = <RemindersScreen today={today} />

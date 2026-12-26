@@ -13,7 +13,7 @@ Tek kullanıcılı, Türkçe calisthenics ve günlük hedef takip uygulaması. G
 2. İskelet sistemi ve 6 hareket (şınav, barfiks, squat, plank, lunge, leg raise), `#/onizleme`. Animasyon kalitesi onaylanmadan diğer hareketlere geçilmez.
 3. Haftalık program, şablonlar ve süreli oturum, bu 6 hareketle uçtan uca.
 4. (Bitti: 60 hareket ve yeni hazır programlar.) Kalan 54 hareket, onarlı gruplar. 1. grup (duvar, eğimli, diz, geniş, elmas, decline, archer, pike şınav, bench dip, paralel dip); 2. grup (pseudo planche şınav, duvarda amuda duruş, dead hang, scapular pull-up, avustralya barfiksi, negatif barfiks, chin-up, geniş, L-sit ve archer barfiks); 3. grup (duvar oturuşu, sumo, jump, geri ve yan lunge, bulgarian split squat, destekli pistol, glute bridge, tek bacak glute bridge, calf raise). 4. grup (pistol squat, nordic curl negatifi, bird dog, crunch, dead bug, yan plank, russian twist, hollow hold, asılı diz çekme, asılı bacak kaldırma). 5. grup (superman, L-sit, tuck planche, jumping jack, high knees, mountain climber, burpee, bear crawl, kol çevirme, bilek ısınması). 6. grup (kedi-deve, kalça açma, hamstring, göğüs ve omuz esnetme).
-5. Geçmiş, grafikler, ilerleme önerileri.
+5. (Bitti.) Geçmiş, grafikler, ilerleme önerileri.
 
 Sekmeler ancak ekranları hazır olunca görünür.
 
@@ -43,18 +43,25 @@ Sekmeler ancak ekranları hazır olunca görünür.
 
 ## Günlük seri
 - `logic/streak.ts`: en az bir hedefin veya antrenmanın tamamlandığı gün seriyi uzatır. Programdaki dinlenme günü ve hiçbir şeyin planlı olmadığı gün seriyi ne uzatır ne bozar. Bugün bitmeden seri bozulmaz.
-- Seri saklanmaz, kayıtlardan hesaplanır. Bugün ekranında sayı ve son 7 gün görünür; takvim, oran ve grafikler 5. aşamada aynı `historyOf` ile yapılacak.
+- Seri saklanmaz, kayıtlardan hesaplanır. Bugün ekranında sayı ve son 7 gün görünür; Geçmiş sekmesi aynı `historyOf`'u okur.
 
 ## Program ve oturum
-- `planDays`: haftanın günü başına, yürürlük tarihiyle antrenman veya `null` (dinlenme). Her gün kendi bağımsız kopyasını taşır. Geçmiş program değişmez; 5. aşamadaki seri ve oran buna dayanacak.
+- `planDays`: haftanın günü başına, yürürlük tarihiyle antrenman veya `null` (dinlenme). Her gün kendi bağımsız kopyasını taşır. Geçmiş program değişmez; seri ve haftalık oran buna dayanır.
 - Blok türleri: `single`, `superset` (arada dinlenme yok), `circuit` (kısa geçiş). `buildSteps` antrenmanı ısınma/set/dinlenme adımlarına açar.
 - Oturum `sessions` tablosunda durur ve her adımda yazılır; en çok bir tane `active` olabilir. Kalan süre saklanmaz, `logic/session.ts` içinde zaman damgasından hesaplanır.
 - Oturumu yalnızca `changeSession(id, step, ...)` değiştirir: adım bu arada ilerlediyse işlem yok sayılır (çift dokunma).
 - Setler `sets` tablosunda; kimliği `oturum:adım`, aynı set iki kez yazılamaz. Hedefler tekrarı buradan okur.
 - Tekrar hedefine yalnızca tekrar, saniye hedefine yalnızca saniye ölçülü hareket bağlanır (`countableFor`).
-- Bitişteki kolay/tam/zor saklanır; öneri 5. aşamada bununla üretilecek.
+- Bitişteki kolay/tam/zor saklanır; ilerleme önerisi bunu okur.
 - Isınma süresi `WARMUP_MOVES` hareketlerine eşit bölünür ve animasyonla gösterilir (`templates.ts`, `Session.tsx`).
 - iPhone'da kilitli ekranda ses çalmaz; süre yine doğru kalır.
+
+## Geçmiş ve ilerleme önerileri
+- `logic/history.ts`: ay ızgarası, haftalık oran, hareket başına günün en iyi seti ve rekor. Hiçbiri saklanmaz.
+- Haftalık oran: her günün her planlı hedefi ve her planlı antrenman bir iş sayılır. Bugünün eksiği orana girmez; başka güne kayan antrenman o haftada yapılmış sayılır.
+- `logic/progress.ts`: programdaki hareket, o hedefle son iki antrenmanda bütün setleriyle tamamlandıysa önerir. Araya eksik veya "zor" antrenman girerse önermez. Artış 1-2 tekrar veya 5 sn; hedef büyüyünce (itiş/çekiş 15, diğerleri 20 tekrar, 60 sn) zor alternatif öne geçer.
+- Zor alternatif olmayan ekipmanı istemez, zorluğu en çok 2 basamak artırır, `isCalm` olana zıplama önermez.
+- Program yalnızca kullanıcı onaylayınca değişir ve geri alınabilir. "Şimdi değil" oturumdaki `declined` alanına yazılır, sonraki antrenmandan sonra yeniden sorulabilir. Özette öneri ancak değerlendirme seçilince görünür.
 
 ## Hatırlatmalar ve bildirim sunucusu
 - iPhone kapalı web uygulamasına zamanlayıcı vermez. `logic/reminders.ts` kayıtlardan "şu saatte şu metin" listesini üretir; `push.ts` her değişiklikte listeyi sunucuya gönderir, sunucu vakti gelince yollar. Yeni liste eskisinin yerine geçer.

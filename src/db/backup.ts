@@ -72,7 +72,7 @@ const isPlanDay = (v: unknown) =>
 const isSession = (v: unknown) =>
   isRec(v) && isStr(v.id) && ['active', 'done'].includes(v.status as string) && isDay(v.day) && isNum(v.startedAt) &&
   isTime(v.finishedAt) && [null, 'easy', 'right', 'hard'].includes(v.rating as string | null) && isWorkout(v.workout) &&
-  isCount(v.step, 0) && isNum(v.stepAt) && isTime(v.begunAt) && isTime(v.pausedAt) && isNum(v.extra) && isNum(v.activeMs)
+  isCount(v.step, 0) && isNum(v.stepAt) && isTime(v.begunAt) && isTime(v.pausedAt) && isNum(v.extra) && isNum(v.activeMs) && (v.declined === undefined || isStrs(v.declined))
 const isSet = (v: unknown) =>
   isRec(v) && isStr(v.id) && isStr(v.sessionId) && isDay(v.day) && isExercise(v.exerciseId) && isCount(v.step, 0) &&
   isNum(v.target) && isCount(v.amount, 0) && isNum(v.at)

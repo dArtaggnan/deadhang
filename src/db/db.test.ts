@@ -7,7 +7,7 @@ import { workoutOn } from '../logic/workout'
 import { TEMPLATES } from '../data/templates'
 import {
   activeSession, addEntry, adjustSet, beginSession, changeSession, createGoal, db, dropIfEmpty, planUndo, removeEntry, savePlanDay,
-  addMeasurement, saveProfile, saveReminders, saveTime, saveWeek, transferPlanDay, updateGoal, type GoalDraft,
+  acceptSuggestion, addMeasurement, declineSuggestion, undoDecline, saveProfile, saveReminders, saveTime, saveWeek, transferPlanDay, updateGoal, type GoalDraft,
 } from './db'
 
 const draft: GoalDraft = {
@@ -62,6 +62,29 @@ describe('başlama saati', () => {
     expect(await times()).toEqual({ 0: '18:00', 1: '18:00', 2: '07:30' })
     await saveTime(1, null)
     expect(await times()).toEqual({ 0: '18:00', 2: '07:30' })
+  })
+})
+
+describe('ilerleme önerisi', () => {
+  it('onaylanınca bugünden geçerli olur ve geri alınır; "şimdi değil" yedekte kalır', async () => {
+    const w = { name: 'A', warmup: 0, blocks: [{ id: 'b', kind: 'single' as const, sets: 3, rest: 60, transition: 15, items: [{ exerciseId: 'sinav', target: 10 }] }] }
+    await saveWeek({ 0: w, 2: w, 4: B }, '2026-12-01')
+    await beginSession(w)
+    const { id } = (await activeSession())!
+    const s = { id: 'sinav:10', exerciseId: 'sinav', target: 10, weekdays: [0, 2], options: [], sessionId: id }
+    const target = async (weekday: number, day: string) => workoutOn(await db.planDays.toArray(), weekday, day)!.blocks[0]!.items[0]!.target
+    const undo = await acceptSuggestion(s, { exerciseId: 'sinav', target: 12 }, '2026-12-10')
+    expect([await target(0, '2026-12-10'), await target(2, '2026-12-10'), await target(0, '2026-12-09')]).toEqual([12, 12, 10])
+    expect(await nameOn(4, '2026-12-10')).toBe(B.name)
+    await undo()
+    expect([await target(0, '2026-12-10'), await target(2, '2026-12-10')]).toEqual([10, 10])
+
+    await declineSuggestion(s)
+    await declineSuggestion(s)
+    await restoreBackup(parseBackup(JSON.stringify(await createBackup())))
+    expect((await db.sessions.get(id))!.declined).toEqual(['sinav:10'])
+    await undoDecline(s)
+    expect((await db.sessions.get(id))!.declined).toEqual([])
   })
 })
 

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
+import { Suggestions } from '../components/Suggestions'
 import { Sheet } from '../components/Sheet'
 import { useToast } from '../components/Toast'
 import { TEMPLATES, type Template } from '../data/templates'
@@ -30,6 +31,7 @@ export function Program({ today }: { today: Day }) {
     <Page title="Program">
       {week && (
         <>
+          <Suggestions today={today} />
           <ul className="link-list week">
             {week.map((w, d) => (
               <li key={d} className={d === weekdayOf(today) ? 'today' : undefined}>

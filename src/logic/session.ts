@@ -20,6 +20,8 @@ export interface Session {
   startedAt: number
   finishedAt: number | null
   rating: Rating | null
+  /** Bu antrenmandan sonra "şimdi değil" denen öneriler (`Suggestion.id`); sonraki antrenmanda yeniden sorulabilir */
+  declined?: string[]
   /** Başladığı andaki kopya; program sonradan değişse de oturum değişmez */
   workout: Workout
   step: number

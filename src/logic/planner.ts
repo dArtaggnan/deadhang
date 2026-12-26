@@ -75,6 +75,10 @@ function coreMoves(known: number | undefined, bar: boolean): Item[] {
 const DAYS: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5] }
 export const DAY_OPTIONS = Object.keys(DAYS).map(Number)
 
+/** Eklemlere daha nazik program: zıplama yok, dinlenme ve ısınma uzun */
+export const isCalm = ({ age, height, weight }: { age: number; height: number; weight: number | undefined }) =>
+  age >= 50 || (!!weight && weight / (height / 100) ** 2 >= 30)
+
 /**
  * Kişinin bilgilerinden haftalık program çıkarır. Rastgelelik yoktur: aynı bilgi aynı programı verir.
  * Kilo ve boy yalnızca zıplamayı ve dinlenmeyi ayarlar; kilo verme amacı güdülmez.
@@ -82,9 +86,7 @@ export const DAY_OPTIONS = Object.keys(DAYS).map(Number)
 export function makePlan(input: PlanInput): MadePlan {
   const { latest, equipment, age, height } = input
   const [bar, parallel] = [equipment.includes('bar'), equipment.includes('parallel')]
-  const load = latest.weight ? latest.weight / (height / 100) ** 2 : 0
-  /** Eklemlere daha nazik: zıplama yok, dinlenme ve ısınma uzun */
-  const calm = age >= 50 || load >= 30
+  const calm = isCalm({ age, height, weight: latest.weight })
   const [pushups, pullups, squats] = [latest.sinav ?? 0, latest.barfiks ?? 0, latest.squat ?? 0]
   const push = pushMoves(pushups, parallel)
   const pull = pullMoves(pullups, bar)

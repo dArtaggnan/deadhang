@@ -36,11 +36,12 @@ export function historyOf({ goals, versions, entries, sets, plan, sessions }: Hi
   const first = [...versions.map((v) => v.from), ...plan.map((p) => p.from), ...entriesBy.keys(), ...trained]
     .reduce<Day | null>((min, d) => (min === null || d < min ? d : min), null)
 
+  const goalsOn = (day: Day) => progressOn(goals, versions, entriesBy.get(day) ?? [], setsBy.get(day) ?? [], day)
   const hasWorkout = (weekday: number, day: Day) => !!workoutOn(plan, weekday, day)?.blocks.length
 
   function markOf(day: Day): DayMark {
     if (trained.has(day)) return 'done'
-    const list = progressOn(goals, versions, entriesBy.get(day) ?? [], setsBy.get(day) ?? [], day)
+    const list = goalsOn(day)
     if (list.some((p) => p.done)) return 'done'
     const workout = hasWorkout(weekdayOf(day), day)
     const restDay = !workout && [0, 1, 2, 3, 4, 5, 6].some((d) => hasWorkout(d, day))
@@ -59,5 +60,19 @@ export function historyOf({ goals, versions, entries, sets, plan, sessions }: Hi
     return count
   }
 
-  return { first, markOf, streak }
+  /** Şimdiye kadarki en uzun seri; bugünkü de sayılır. */
+  function longest(today: Day): number {
+    let [best, count] = [0, 0]
+    for (let day = first ?? addDays(today, 1); day <= today; day = addDays(day, 1)) {
+      const mark = markOf(day)
+      if (mark === 'done') best = Math.max(best, ++count)
+      else if (mark === 'open' && day !== today) count = 0
+    }
+    return best
+  }
+
+  /** O gün planlı antrenman var mı, bir antrenman bitirildi mi */
+  const workoutOnDay = (day: Day) => ({ planned: hasWorkout(weekdayOf(day), day), done: trained.has(day) })
+
+  return { first, markOf, streak, longest, goalsOn, workoutOnDay }
 }

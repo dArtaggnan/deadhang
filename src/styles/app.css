@@ -406,3 +406,58 @@ dd { margin: 0; font-weight: 600; }
 .time.none:not(:focus-within) input { color: transparent; }
 .time.none:not(:focus-within)::after { content: 'Seç'; position: absolute; inset: 0; display: grid; place-items: center; font-weight: 600; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .switch i::before { transition: none; } }
+
+/* İlerleme önerileri */
+.suggestions { display: grid; gap: 10px; margin-bottom: 24px; }
+.suggestions h2 { font-size: 23px; margin: 0; }
+.suggestions-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 66px; padding: 10px 14px; text-align: left; background: var(--surface); border-radius: var(--radius); }
+.suggestions-toggle:active { background: var(--press); }
+.suggestions-toggle .icon { color: var(--muted); transform: rotate(90deg); }
+.suggestions-toggle[aria-expanded='true'] .icon { transform: rotate(-90deg); }
+.suggestions li { display: grid; gap: 12px; padding: 14px; background: var(--surface); border-radius: var(--radius); }
+.suggestions li + li { margin-top: 10px; }
+.suggestions b { font-weight: 600; font-size: 18px; }
+.suggestions small { display: block; font-size: 15px; color: var(--muted); }
+.suggestions .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-bottom: -8px; }
+.suggestions .links button { min-height: 48px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.summary .suggestions { margin: 0; }
+
+/* Geçmiş */
+.history { display: grid; gap: 36px; }
+.history h2 { font-size: 24px; }
+.history-streak { display: flex; gap: 28px; margin-top: 12px; }
+.history-streak b { display: block; color: var(--on-hero); font: 600 44px/0.95 var(--display); font-variant-numeric: tabular-nums; }
+.month-head { display: flex; align-items: center; justify-content: space-between; margin: 0 -12px 4px 0; }
+.month-head h2 { margin-right: auto; }
+.month-head button:disabled { opacity: 0.3; }
+.calendar { width: calc(100% + 8px); border-collapse: separate; border-spacing: 4px; margin: 0 -4px; table-layout: fixed; }
+.calendar th { font-size: 13px; font-weight: 500; color: var(--muted); padding-bottom: 2px; }
+.calendar td { padding: 0; height: 48px; }
+.calendar button, .calendar td > span { display: grid; place-items: center; width: 100%; height: 48px; border-radius: 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.calendar td > span { color: var(--muted); font-weight: 400; opacity: 0.55; }
+.calendar .done { background: var(--red); color: var(--on-red); }
+.calendar .open { background: var(--track); }
+.calendar .now:not(.done) { background: none; box-shadow: inset 0 0 0 2px var(--field-line); }
+.calendar-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; color: var(--muted); font-size: 15px; }
+.calendar-key li { display: flex; align-items: center; gap: 8px; }
+.calendar-key i { width: 14px; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line); }
+.calendar-key .done { background: var(--red); box-shadow: none; }
+.calendar-key .open { background: var(--track); box-shadow: none; }
+
+.weeks { margin: 0; }
+.weeks figcaption { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 12px; color: var(--muted); }
+.weeks figcaption b { color: var(--ink); font: 600 44px/1 var(--display); font-variant-numeric: tabular-nums; }
+.weeks ol { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; list-style: none; padding: 0; }
+.weeks button { display: grid; justify-items: center; gap: 6px; width: 100%; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.weeks button > span { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 110px; border-bottom: 1px solid var(--field-line); }
+.weeks i { width: 22px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--red); opacity: 0.45; }
+.weeks [aria-pressed='true'] { color: var(--ink); font-weight: 600; }
+.weeks [aria-pressed='true'] i { opacity: 1; }
+.day-list li { padding: 12px 0; border-top: 1px solid var(--line); }
+.day-list .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.day-list b { font-weight: 600; }
+.day-list small { display: block; margin-top: 2px; font-size: 15px; color: var(--muted); }
+.day-list .row > span { color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 374px) { .tabs a { font-size: 12px; } }
+.spaced-list.link-list { margin: 12px 0 10px; }
+.entries .entry-day { line-height: 48px; }

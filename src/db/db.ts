@@ -3,9 +3,10 @@ import type { Day } from '../logic/day'
 import type { Entry, Goal, GoalVersion } from '../logic/goals'
 import { linkByName } from '../logic/presets'
 import type { Measurement, MetricId, Profile } from '../logic/profile'
+import { applyTo, type Suggestion } from '../logic/progress'
 import { DEFAULT_REMINDERS, type Reminders } from '../logic/reminders'
 import { endEarly, startSession, type Change, type Session, type SetLog } from '../logic/session'
-import { copyWorkout, workoutOn, type PlanDay, type Workout } from '../logic/workout'
+import { copyWorkout, workoutOn, type Item, type PlanDay, type Workout } from '../logic/workout'
 
 class DeadhangDB extends Dexie {
   goals!: Table<Goal, string>
@@ -157,6 +158,26 @@ export async function planUndo(): Promise<() => Promise<unknown>> {
     await db.planDays.bulkAdd(rows)
   })
 }
+
+// --- İlerleme önerileri ---
+
+/** Onaylanan öneriyi, hareketin o hedefle bulunduğu bütün günlere bugünden geçerli olarak yazar; geri alma işlevi verir. */
+export const acceptSuggestion = async (s: Suggestion, choice: Item, today: Day) => {
+  const undo = await planUndo()
+  await db.transaction('rw', db.planDays, async () => {
+    const plan = await db.planDays.toArray()
+    for (const weekday of s.weekdays) {
+      const workout = workoutOn(plan, weekday, today)
+      if (workout) await savePlanDay(weekday, applyTo(workout, s, choice), today)
+    }
+  })
+  return undo
+}
+/** "Şimdi değil": aynı hareket bir sonraki antrenmana kadar yeniden önerilmez. */
+export const declineSuggestion = (s: Suggestion) =>
+  db.sessions.where('id').equals(s.sessionId).modify((row) => { row.declined = [...new Set([...(row.declined ?? []), s.id])] })
+export const undoDecline = (s: Suggestion) =>
+  db.sessions.where('id').equals(s.sessionId).modify((row) => { row.declined = row.declined?.filter((id) => id !== s.id) })
 
 // --- Oturum ---
 

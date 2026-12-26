@@ -1,7 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Page } from '../components/Page'
+import { Suggestions } from '../components/Suggestions'
 import { exerciseName } from '../data/exercises'
 import { db, rateSession } from '../db/db'
+import type { Day } from '../logic/day'
 import { formatNumber } from '../logic/number'
 import { newRecords, summarize, type Rating } from '../logic/session'
 import { formatClock, unitOf } from '../logic/workout'
@@ -10,7 +12,7 @@ import { Adjust } from './Session'
 
 const RATINGS: [Rating, string][] = [['easy', 'Kolay'], ['right', 'Tam'], ['hard', 'Zor']]
 
-export function SummaryScreen({ id }: { id: string }) {
+export function SummaryScreen({ id, today }: { id: string; today: Day }) {
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(id)
     if (!session) return null
@@ -59,6 +61,8 @@ export function SummaryScreen({ id }: { id: string }) {
             ))}
           </div>
         </section>
+        {/* Değerlendirmeden önce gösterilmez: "Zor" denirse öneri yoktur */}
+        {session.rating && <Suggestions today={today} from={session.workout} />}
         <button className="button primary big" onClick={() => returnTo('/')}>Tamam</button>
       </div>
     </Page>
