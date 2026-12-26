@@ -291,6 +291,18 @@ export const EXERCISES: Exercise[] = [
     easier: 'genis-barfiks', harder: null, motion: MOTIONS['archer-barfiks'],
   },
   {
+    id: 'duvar-oturusu', name: 'Duvar oturuşu', nameEn: 'Wall sit', category: 'legs', difficulty: 1, equipment: 'none', measure: 'seconds',
+    primary: ['quads'], secondary: ['glutes'],
+    steps: [
+      'Sırtını duvara yasla, ayaklarını duvardan iki ayak boyu öne al.',
+      'Uylukların yere paralel olana kadar duvardan kayarak in.',
+      'Dizlerin bileklerinin üstünde, ağırlığın topuklarında olsun.',
+      'Düzenli nefes alarak süreyi tamamla, sonra kayarak yüksel.',
+    ],
+    mistakes: ['Elleri uyluklara bastırmak', 'Dizlerin ayak ucunu geçmesi'],
+    easier: null, harder: 'squat', motion: MOTIONS['duvar-oturusu'],
+  },
+  {
     id: 'squat', name: 'Squat', nameEn: 'Bodyweight squat', category: 'legs', difficulty: 1, equipment: 'none', measure: 'reps',
     primary: ['quads', 'glutes'], secondary: ['hamstrings', 'lowerBack'],
     steps: [
@@ -303,15 +315,40 @@ export const EXERCISES: Exercise[] = [
     easier: 'duvar-oturusu', harder: 'jump-squat', motion: MOTIONS.squat,
   },
   {
-    id: 'plank', name: 'Plank', nameEn: 'Forearm plank', category: 'core', difficulty: 2, equipment: 'none', measure: 'seconds',
-    primary: ['abs', 'obliques'], secondary: ['frontDelt', 'glutes'],
+    id: 'sumo-squat', name: 'Sumo squat', nameEn: 'Sumo squat', category: 'legs', difficulty: 1, equipment: 'none', measure: 'reps',
+    primary: ['quads', 'glutes'], secondary: ['calves'],
     steps: [
-      'Dirseklerini omuzlarının altına koy, önkollarını yere yasla.',
-      'Ayak uçlarına yüksel; baştan topuğa düz bir çizgi kur.',
-      'Karnını ve kalçanı sık, sakin nefes alarak bekle.',
+      'Ayaklarını omuzdan belirgin biçimde geniş aç, parmak uçlarını dışa çevir.',
+      'Göğsün dik, ellerin göğsünün önünde birleşik olsun.',
+      'Dizlerini ayak uçlarının yönünde açarak kalçanı aşağı indir.',
+      'Topuklarınla yeri iterek yüksel.',
     ],
-    mistakes: ['Belin çukurlaşması', 'Nefesi tutmak'],
-    easier: 'bird-dog', harder: 'hollow-hold', motion: MOTIONS.plank,
+    mistakes: ['Dizlerin içe çökmesi', 'Gövdeyi öne düşürmek'],
+    easier: 'squat', harder: 'yan-lunge', motion: MOTIONS['sumo-squat'],
+  },
+  {
+    id: 'jump-squat', name: 'Jump squat', nameEn: 'Jump squat', category: 'legs', difficulty: 3, equipment: 'none', measure: 'reps',
+    primary: ['quads', 'glutes'], secondary: ['calves', 'hamstrings'],
+    steps: [
+      'Ayakların omuz genişliğinde dik dur.',
+      'Kalçanı geriye alarak çömel, kollarını geriye al.',
+      'Kollarını öne savurup yeri iterek yukarı zıpla.',
+      'Parmak ucundan topuğa, dizlerini bükerek yumuşak in.',
+    ],
+    mistakes: ['Dizleri kilitli halde sert inmek', 'İnişte dizlerin içe çökmesi'],
+    easier: 'squat', harder: 'bulgarian-split-squat', motion: MOTIONS['jump-squat'],
+  },
+  {
+    id: 'geri-lunge', name: 'Geri lunge', nameEn: 'Reverse lunge', category: 'legs', difficulty: 2, equipment: 'none', measure: 'reps',
+    primary: ['quads', 'glutes'], secondary: ['hamstrings', 'calves'],
+    steps: [
+      'Ayakların kalça genişliğinde, dik dur.',
+      'Bir ayağınla geriye uzun bir adım at, parmak ucuna bas.',
+      'Arka dizin yere yaklaşana kadar in.',
+      'Öndeki topuğunla iterek başlangıca dön, sonra bacak değiştir.',
+    ],
+    mistakes: ['Öndeki topuğun yerden kalkması', 'Arka dizi yere çarpmak'],
+    easier: 'squat', harder: 'lunge', motion: MOTIONS['geri-lunge'],
   },
   {
     id: 'lunge', name: 'Lunge', nameEn: 'Forward lunge', category: 'legs', difficulty: 2, equipment: 'none', measure: 'reps',
@@ -324,6 +361,89 @@ export const EXERCISES: Exercise[] = [
     ],
     mistakes: ['Kısa adım atıp öndeki topuğu kaldırmak', 'Gövdeyi öne düşürmek'],
     easier: 'geri-lunge', harder: 'bulgarian-split-squat', motion: MOTIONS.lunge,
+  },
+  {
+    id: 'yan-lunge', name: 'Yan lunge', nameEn: 'Lateral lunge', category: 'legs', difficulty: 2, equipment: 'none', measure: 'reps',
+    primary: ['quads', 'glutes'], secondary: ['calves'],
+    steps: [
+      'Ayaklarını iyice geniş aç, ellerini göğsünün önünde birleştir.',
+      'Kalçanı geriye alarak ağırlığını bir bacağa kaydır.',
+      'Öbür bacağın düz, iki tabanın da yerde kalsın.',
+      'Bükülü bacağınla iterek ortaya dön, sonra diğer yana geç.',
+    ],
+    mistakes: ['Bükülen dizin içe çökmesi', 'Düz kalması gereken bacağı bükmek'],
+    easier: 'sumo-squat', harder: 'destekli-pistol-squat', motion: MOTIONS['yan-lunge'],
+  },
+  {
+    id: 'bulgarian-split-squat', name: 'Bulgarian split squat', nameEn: 'Bulgarian split squat', category: 'legs', difficulty: 3, equipment: 'none', measure: 'reps',
+    primary: ['quads', 'glutes'], secondary: ['hamstrings', 'calves'],
+    steps: [
+      'Sağlam bir sehpanın önünde dur, bir ayağının üstünü arkadaki sehpaya koy.',
+      'Öndeki ayağını, inince dizin bileğinin üstünde kalacak kadar öne al.',
+      'Arka dizin yere yaklaşana kadar dik in.',
+      'Öndeki topuğunla iterek yüksel; set bitince bacak değiştir.',
+    ],
+    mistakes: ['Öndeki ayağı sehpaya çok yakın tutmak', 'Arkadaki ayakla itmek'],
+    easier: 'lunge', harder: 'destekli-pistol-squat', motion: MOTIONS['bulgarian-split-squat'],
+  },
+  {
+    id: 'destekli-pistol-squat', name: 'Destekli pistol squat', nameEn: 'Assisted pistol squat', category: 'legs', difficulty: 4, equipment: 'none', measure: 'reps',
+    primary: ['quads', 'glutes'], secondary: ['hamstrings', 'calves', 'hipFlexor'],
+    steps: [
+      'Göğüs hizasında sağlam bir bara veya direğe iki elinle tutun.',
+      'Bir ayağını yerden kaldırıp bacağını öne uzat.',
+      'Tek bacağınla, topuğun yerde kalarak yavaşça çömel.',
+      'Ellerinden yalnızca gerektiği kadar destek alıp yüksel.',
+    ],
+    mistakes: ['Kendini kollarla yukarı çekmek', 'Yerdeki topuğun kalkması'],
+    easier: 'bulgarian-split-squat', harder: 'pistol-squat', motion: MOTIONS['destekli-pistol-squat'],
+  },
+  {
+    id: 'glute-bridge', name: 'Glute bridge', nameEn: 'Glute bridge', category: 'legs', difficulty: 1, equipment: 'none', measure: 'reps',
+    primary: ['glutes'], secondary: ['hamstrings', 'lowerBack'],
+    steps: [
+      'Sırtüstü uzan, dizlerini bük, tabanlarını kalçana yakın yere bas.',
+      'Karnını sık, kollarını yanında yere koy.',
+      'Kalçanı sıkarak omuzdan dize düz bir çizgi olana kadar yüksel.',
+      'Kısa bir an dur, sonra yavaşça in.',
+    ],
+    mistakes: ['Tepede belin çukurlaşması', 'Topuk yerine parmak ucuyla itmek'],
+    easier: null, harder: 'tek-bacak-glute-bridge', motion: MOTIONS['glute-bridge'],
+  },
+  {
+    id: 'tek-bacak-glute-bridge', name: 'Tek bacak glute bridge', nameEn: 'Single-leg glute bridge', category: 'legs', difficulty: 2, equipment: 'none', measure: 'reps',
+    primary: ['glutes', 'hamstrings'], secondary: ['lowerBack', 'abs'],
+    steps: [
+      'Glute bridge duruşunda bir bacağını düz uzat, uylukların yan yana kalsın.',
+      'Yerdeki topuğunla iterek kalçanı kaldır.',
+      'Kalçan iki yanda eşit yükseklikte, gövden düz olsun.',
+      'Yavaşça in; set bitince bacak değiştir.',
+    ],
+    mistakes: ['Kalçanın bir yana düşmesi', 'Havadaki bacağı savurarak hız almak'],
+    easier: 'glute-bridge', harder: 'nordic-curl', motion: MOTIONS['tek-bacak-glute-bridge'],
+  },
+  {
+    id: 'calf-raise', name: 'Calf raise', nameEn: 'Calf raise', category: 'legs', difficulty: 1, equipment: 'none', measure: 'reps',
+    primary: ['calves'], secondary: ['quads'],
+    steps: [
+      'Parmak köklerinle sağlam bir basamağın kenarına çık, gerekirse duvara dokun.',
+      'Topuklarını basamağın altına yavaşça indir.',
+      'Parmak uçlarında olabildiğince yüksel.',
+      'Tepede kısa bir an dur, sonra kontrollü in.',
+    ],
+    mistakes: ['Yaylanarak hızlı yapmak', 'Dizlerden bükülerek yükselmek'],
+    easier: null, harder: 'jump-squat', motion: MOTIONS['calf-raise'],
+  },
+  {
+    id: 'plank', name: 'Plank', nameEn: 'Forearm plank', category: 'core', difficulty: 2, equipment: 'none', measure: 'seconds',
+    primary: ['abs', 'obliques'], secondary: ['frontDelt', 'glutes'],
+    steps: [
+      'Dirseklerini omuzlarının altına koy, önkollarını yere yasla.',
+      'Ayak uçlarına yüksel; baştan topuğa düz bir çizgi kur.',
+      'Karnını ve kalçanı sık, sakin nefes alarak bekle.',
+    ],
+    mistakes: ['Belin çukurlaşması', 'Nefesi tutmak'],
+    easier: 'bird-dog', harder: 'hollow-hold', motion: MOTIONS.plank,
   },
   {
     id: 'leg-raise', name: 'Leg raise', nameEn: 'Lying leg raise', category: 'core', difficulty: 2, equipment: 'none', measure: 'reps',
@@ -342,8 +462,8 @@ export const EXERCISES: Exercise[] = [
 /** 4. aşamada eklenecek hareketlerden, şimdiden alternatif olarak geçenler. */
 const UPCOMING: Record<string, string> = {
   'tuck-planche': 'Tuck planche',
-  'duvar-oturusu': 'Duvar oturuşu', 'jump-squat': 'Jump squat', 'bird-dog': 'Bird dog', 'hollow-hold': 'Hollow hold',
-  'geri-lunge': 'Geri lunge', 'bulgarian-split-squat': 'Bulgarian split squat', 'dead-bug': 'Dead bug',
+  'pistol-squat': 'Pistol squat', 'nordic-curl': 'Nordic curl negatifi', 'bird-dog': 'Bird dog', 'hollow-hold': 'Hollow hold',
+  'dead-bug': 'Dead bug',
   'asili-bacak-kaldirma': 'Asılı bacak kaldırma',
 }
 

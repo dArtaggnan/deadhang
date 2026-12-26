@@ -1,5 +1,5 @@
 import type { HandKind } from './hands'
-import { BONE, buildBody, buildFront, FAR, FAR_LYING, lerp, mirrorBody, partOf, reach, sub, type Body, type Grips, type JointKey, type Part, type Pose, type Vec, type View } from './rig'
+import { BONE, buildBody, buildFront, buildStand, FAR, FAR_LYING, lerp, mirrorBody, partOf, reach, sub, type Body, type Grips, type JointKey, type Part, type Pose, type Stance, type Vec, type View } from './rig'
 
 export interface Frame {
   pose: Pose
@@ -18,12 +18,12 @@ export interface Contact {
 }
 
 /**
- * wall: x'ten sağa duvar. bench: x ile x+w arasında, üst yüzeyi `top` yüksekliğinde sehpa.
+ * wall: x'ten sağa duvar; `left` ise x'ten sola. bench: x ile x+w arasında, üst yüzeyi `top` yüksekliğinde sehpa.
  * rail: üst yüzeyi `top` yüksekliğinde iki paralel bar; biri gövdenin arkasında, biri önünde.
  * barEnd: ucundan görülen barfiks barı; merkezi (x, top), direği gövdenin arkasında.
  */
 export type Prop =
-  | { kind: 'wall'; x: number }
+  | { kind: 'wall'; x: number; left?: boolean }
   | { kind: 'barEnd'; x: number; top: number }
   | { kind: 'bench' | 'rail'; x: number; w: number; top: number }
 
@@ -44,6 +44,13 @@ export interface Motion {
   props?: Prop[]
   /** Önden görünümde ellerin yerdeki yeri */
   grips?: Grips
+  /** Ayakta önden görünümde ayakların ve birleşik ellerin yeri */
+  stance?: Stance
+  /**
+   * Zıplama: kalça `up` ile `down` saniyeleri arasında serbest düşüş eğrisi çizer; ayaklar bacak bu eğriye
+   * yetişemediği sürece havadadır.
+   */
+  jump?: { up: number; down: number }
   /** Gövde yatay: uzak uzuvlar yukarı kaydırılmaz */
   lying?: boolean
   /** Sabit duruş: karelerin arası yalnızca nefes */
@@ -71,7 +78,7 @@ const BLEND = 0.34
 
 interface Channel { values: number[]; slopes: number[]; lag: number }
 type ChannelKey =
-  | 'torso' | 'spine' | 'head' | 'clavicle' | 'sway' | 'flare' | 'farFlare'
+  | 'torso' | 'spine' | 'head' | 'clavicle' | 'sway' | 'flare' | 'farFlare' | 'shift' | 'drop' | 'depth'
   | 'shoulder' | 'elbow' | 'hand' | 'hip' | 'knee' | 'foot'
   | 'farShoulder' | 'farElbow' | 'farHand' | 'farHip' | 'farKnee' | 'farFoot'
 interface Track { times: number[]; duration: number; channels: Record<ChannelKey, Channel>; fixedHand: { near: boolean; far: boolean } }
@@ -136,6 +143,9 @@ function trackOf(m: Motion): Track {
       sway: channel((p) => p.sway),
       flare: channel((p) => p.flare),
       farFlare: channel((p) => p.farFlare),
+      shift: channel((p) => p.shift),
+      drop: channel((p) => p.drop),
+      depth: channel((p) => p.depth),
       head: channel((p) => chest(p) + p.neck, LAG.head),
       shoulder: channel((p) => p.shoulder, fixedHand.near ? 0 : LAG.shoulder),
       elbow: channel((p) => p.elbow, fixedHand.near ? 0 : LAG.elbow),
@@ -183,7 +193,7 @@ function poseAt(m: Motion, time: number): Pose {
   const [fs, fe, fh, fhip, fk, ff] = [read('farShoulder'), read('farElbow'), read('farHand'), read('farHip'), read('farKnee'), read('farFoot')]
   return {
     torso, spine, clavicle: read('clavicle'), neck: read('head') - chest,
-    sway: read('sway'), flare: read('flare'), farFlare: read('farFlare'),
+    sway: read('sway'), flare: read('flare'), farFlare: read('farFlare'), shift: read('shift'), drop: read('drop'), depth: read('depth'),
     shoulder, elbow, wrist: track.fixedHand.near ? hand - shoulder - elbow + chest : hand,
     hip, knee, ankle: foot - hip + pelvis + knee,
     farShoulder: fs, farElbow: fe, farWrist: track.fixedHand.far ? fh - fs - fe + chest : fh,
@@ -191,11 +201,22 @@ function poseAt(m: Motion, time: number): Pose {
   }
 }
 
-function placed(m: Motion, p: Pose): Body {
+function placed(m: Motion, p: Pose, lift = 0): Body {
+  if (m.view === 'stand') return buildStand(p, m.stance!)
   if (m.view === 'front') return buildFront(p, m.grips!)
   const far = m.lying ? FAR_LYING : FAR
   const raw = buildBody(p, m.view, undefined, far)
-  return buildBody(p, m.view, sub(m.root.at, partOf(raw, m.root.part)), far)
+  return buildBody(p, m.view, sub({ x: m.root.at.x, y: m.root.at.y - lift }, partOf(raw, m.root.part)), far)
+}
+
+const GRAVITY = 981
+/** Kök noktanın yerden yüksekliği, cm: kalçanın serbest düşüş eğrisi ile bacağın yetiştiği yükseklik arasındaki fark */
+export function liftAt(m: Motion, time: number): number {
+  if (!m.jump || time <= m.jump.up || time >= m.jump.down) return 0
+  const { up, down } = m.jump
+  const height = (t: number) => -placed(m, poseAt(m, t)).hip.y
+  const s = (time - up) / (down - up)
+  return Math.max(0, lerp(height(up), height(down), s) + (GRAVITY / 2) * (time - up) * (down - time) - height(time))
 }
 
 const targetCache = new WeakMap<Motion, Vec[]>()
@@ -225,8 +246,8 @@ function gripAt(m: Motion, c: Contact, time: number): number {
 }
 
 export const mirrored = (m: Motion) =>
-  m.view !== 'side' && m.frames.every(({ pose: p }) =>
-    p.sway === 0 && p.flare === p.farFlare &&
+  m.view !== 'side' && (!m.stance || m.stance.near.x === -m.stance.far.x) && m.frames.every(({ pose: p }) =>
+    p.sway === 0 && p.shift === 0 && p.flare === p.farFlare &&
     (['shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle'] as const).every((k) =>
       p[k] === p[`far${k[0]!.toUpperCase()}${k.slice(1)}` as JointKey]))
 
@@ -238,15 +259,20 @@ export interface Sample {
   pinned: Part[]
   /** Ayakların yere basma gücü (0-1): parmak ucu buna göre yere yatar */
   planted: { near: number; far: number }
+  /** Zıplarken kök noktanın yerden yüksekliği */
+  lift: number
 }
 
 export function sample(m: Motion, seconds: number): Sample {
   const duration = durationOf(m)
   const time = wrap(seconds, duration)
-  let body = placed(m, poseAt(m, time))
+  const lift = liftAt(m, time)
+  let body = placed(m, poseAt(m, time), lift)
 
   const pinned: Part[] = m.view === 'front' ? [m.root.part, 'hand', 'farHand'] : [m.root.part]
-  const planted = { near: m.root.part === 'ball' ? 1 : 0, far: m.root.part === 'farBall' ? 1 : 0 }
+  // Havadayken parmak ucu yere yatmaz
+  const flat = Math.max(0, 1 - lift / 5)
+  const planted = { near: m.root.part === 'ball' ? flat : 0, far: m.root.part === 'farBall' || m.jump ? flat : 0 }
   const targets = contactTargets(m)
   ;(m.contacts ?? []).forEach((c, i) => {
     const grip = gripAt(m, c, time)
@@ -261,7 +287,7 @@ export function sample(m: Motion, seconds: number): Sample {
   if (mirrored(m)) body = mirrorBody(body)
   // İnerken nefes alınır, yükselirken verilir.
   const breath = Math.sin((time / duration) * Math.PI * 2)
-  return { body, breath, pinned, planted }
+  return { body, breath, pinned, planted, lift }
 }
 
 /** Kontrol için üç an: başlangıç, yolun ortası, en zor poz. */

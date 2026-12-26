@@ -7,13 +7,13 @@ const cos = (d) => Math.cos((d * Math.PI) / 180)
 const round = (o) =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => Math.abs(v) > 0.04).map(([k, v]) => [k, Math.round(v * 10) / 10]))
 
-/** hand/foot: elin ve ayağın mutlak açısı; targets: [parça, x, y] */
+/** farFoot null: uzak ayak tabandan açıyla verilir. hand/foot: elin ve ayağın mutlak açısı; targets: [parça, x, y] */
 function solve(name, { hip, base, hand, foot, farFoot, targets, view = 'side' }) {
   let b = buildBody(pose(base), view, hip)
   for (const side of ['near', 'far']) {
     if (hand !== undefined) b[side].arm.hand = hand
-    const f = side === 'far' ? (farFoot ?? foot) : foot
-    if (f !== undefined) {
+    const f = side === 'far' && farFoot !== undefined ? farFoot : foot
+    if (f !== undefined && f !== null) {
       b[side].leg.foot = f
       b[side].leg.ball = ballFrom(b[side].leg.ankle, f)
     }
@@ -215,3 +215,47 @@ const bow = (name, cx, drop, clavicle, legs) => {
   solve(name, { hip: { x: cx, y: drop + 49 + BONE.clavicle * sin(clavicle) }, view: 'back', hand: 180, base: { clavicle, shoulder: 150, elbow: 20, ...legs }, targets: [['hand', G, 0], ['farHand', -G, 0]] })
 }
 bow('bow-0', 0, 44, 20, { hip: 1 }); bow('bow-1', 11, 33, 6, { hip: 1.5 }); bow('bow-2', 20, 14.5, -3, { hip: 2 }); bow('bow-3', 12.4, 31, 4, { hip: 1.5 })
+
+// --- 4. aşama, 3. grup ---
+console.log('\n3. grup')
+/** Ayakta tek adım: yakın ayak (13,0) parmak kökünde sabit; uzak ayak [x, yükseklik, açı] */
+const leg = (name, x, y, base, foot, far) =>
+  solve(name, { hip: { x, y: -y }, base, foot, farFoot: far?.[2], targets: [['ball', 13, 0], ...(far ? [['farBall', far[0], -far[1]]] : [])] })
+leg('jump-0', 0, 94.8, { spine: 2 }, 90)
+leg('jump-1', -13, 74, { torso: 30, spine: -2 }, 90)
+leg('jump-2', -21, 52, { torso: 42, spine: -3 }, 90)
+leg('jump-3', -10, 78, { torso: 27, spine: -2 }, 84)
+leg('jump-4', 4, 100, { torso: 8 }, 48)
+leg('jump-5', 6, 101, { torso: 3, spine: -2 }, 36)
+leg('jump-6', 1, 95, { torso: 10 }, 62)
+leg('jump-7', -15, 68, { torso: 33, spine: -2 }, 90)
+leg('geri-0', 0, 94.8, { spine: 2 }, 90, [17, 2, 90])
+leg('geri-1', 0, 94, { torso: 2, spine: 2 }, 90, [8, 2.5, 68])
+leg('geri-2', -7, 91, { torso: 5, spine: 1 }, 90, [-30, 9, 48])
+leg('geri-3', -29, 73, { torso: 8 }, 90, [-74, 2, 42])
+leg('geri-4', -40, 51.5, { torso: 10 }, 90, [-74, 2, 27])
+leg('geri-5', -30, 71, { torso: 11 }, 90, [-74, 2, 44])
+leg('geri-6', -6, 91.5, { torso: 6, spine: 1 }, 90, [-28, 8, 58])
+leg('geri-7', 0, 94.2, { torso: 2, spine: 2 }, 90, [13, 3, 80])
+/** Bulgarian: arka ayağın üstü sehpada */
+const split = (name, x, y, torso) =>
+  solve(name, { hip: { x, y: -y }, base: { torso, neck: -torso / 2 }, foot: 90, farFoot: -48, targets: [['ball', 13, 0], ['farAnkle', -72, -50]] })
+split('bulg-0', -9, 92, 6); split('bulg-1', -21, 74, 11); split('bulg-2', -35, 51, 15); split('bulg-3', -23, 71, 14)
+/** Köprü: omuz ve ayak sabit; kalça yükselir. free: uzak bacak havada */
+const bridge = (name, t, spine, free) => {
+  const r = Math.PI / 180, s = { x: -50, y: -12.6 }, c = (t + spine / 2) * r
+  const hip = { x: s.x - 50 * Math.sin(c), y: s.y + 50 * Math.cos(c) }
+  solve(name, { hip, base: { torso: t, spine, neck: -84 - t - spine, shoulder: 83 + t + spine, elbow: 7, wrist: 4 }, foot: 90, targets: [['ball', 51, 0], ...(free ? [] : [['farBall', 55, 0]])] })
+}
+bridge('kop-0', -89, -1); bridge('kop-1', -99, 2); bridge('kop-2', -114, 1); bridge('kop-3', -101, 3)
+/** Topuk kaldırma: parmak kökü basamağın kenarında */
+const heelUp = (name, x, foot, knee) => {
+  const off = ballFrom(zero, foot), ankle = { x: 13 - off.x, y: -14 - off.y }
+  const hip = { x, y: ankle.y - Math.sqrt((87 - knee) ** 2 - (x - ankle.x) ** 2) }
+  solve(name, { hip, base: { torso: 1, spine: 2, neck: -2 }, foot, targets: [['ball', 13, -14], ['farBall', 17, -16]] })
+}
+heelUp('calf-0', 9, 106, 0.25); heelUp('calf-1', 10.5, 78, 0.2); heelUp('calf-2', 11.5, 46, 0.15); heelUp('calf-3', 10.5, 74, 0.2)
+/** Destekli pistol: tutunan el sabit, uzak bacak önde düz */
+const pistol = (name, x, y, torso, farLeg) =>
+  solve(name, { hip: { x, y: -y }, base: { torso, neck: -torso * 0.6, far: { hip: farLeg + torso, knee: 4, ankle: 8 } }, foot: 90, farFoot: null, hand: 95, targets: [['ball', 13, 0], ['hand', 43, -108], ['farHand', 43, -108]] })
+pistol('pis-0', 0, 94.5, 1, 24); pistol('pis-1', -11, 73, 12, 48); pistol('pis-2', -21, 41, 22, 82); pistol('pis-3', -13, 68, 17, 56)

@@ -34,7 +34,11 @@ export function viewBoxOf(m: Motion) {
   }
   if (m.ground) y1 = Math.max(y1, 4)
   for (const p of m.props ?? []) {
-    if (p.kind === 'wall') { x1 = Math.max(x1, p.x + WALL.face + WALL.w); continue }
+    if (p.kind === 'wall') {
+      if (p.left) x0 = Math.min(x0, p.x - WALL.face - WALL.w)
+      else x1 = Math.max(x1, p.x + WALL.face + WALL.w)
+      continue
+    }
     if (p.kind === 'barEnd') { y0 = Math.min(y0, -p.top - 5); continue }
     x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + p.w); y0 = Math.min(y0, -p.top)
   }
@@ -67,8 +71,8 @@ export function propRects(m: Motion): Record<'back' | 'mid' | 'top', PropRect[]>
   }
   for (const p of m.props ?? []) {
     if (p.kind === 'wall') {
-      back.push({ className: 'prop-leg', x: p.x, y: box.y, width: WALL.face, height: floor - box.y })
-      back.push({ className: 'prop-bar', x: p.x + WALL.face, y: box.y, width: WALL.w, height: floor - box.y })
+      back.push({ className: 'prop-leg', x: p.left ? p.x - WALL.face : p.x, y: box.y, width: WALL.face, height: floor - box.y })
+      back.push({ className: 'prop-bar', x: p.left ? p.x - WALL.face - WALL.w : p.x + WALL.face, y: box.y, width: WALL.w, height: floor - box.y })
     } else if (p.kind === 'bench') {
       table(back, p.x, -p.top, p.w, 7, 5, 4)
     } else if (p.kind === 'rail') {

@@ -319,6 +319,84 @@ function frontHead(b: Body): Shape[] {
   ]
 }
 
+// --- Ayakta önden görünüm: v ekseni vücudun dışına doğru ---
+const F = {
+  quadOut: [[8, 3.4], [14, 7], [24, 6.6], [34, 4.6], [39, 2.4], [30, 0.9], [18, 0.8]],
+  quadIn: [[14, -1], [20, -5.6], [30, -5.8], [38, -4.6], [41, -2], [32, -0.6], [22, -0.2]],
+  calfOut: [[5, 3.2], [10, 5.6], [17, 4.8], [24, 2.6], [15, 2], [8, 1.8]],
+  calfIn: [[5, -3], [11, -5.3], [18, -4.7], [26, -2.3], [16, -1.8], [8, -1.6]],
+  biceps: [[7, -3], [12, -4.6], [20, -4], [26, -1.8], [21, 2], [13, 2.6], [8, 1]],
+  triceps: [[11, 3.6], [15, 5.2], [21, 4.3], [25, 3], [20, 2.8], [14, 3.2]],
+} satisfies Record<string, Pt[]>
+
+function standLeg(leg: Leg): Shape[] {
+  const { k1, k2 } = leg.deep!
+  const upper = (p: Pt[]) => smooth(onBone(leg.hip, leg.a1, p.map(([u, v]) => [u * k1, v] as Pt), leg.s))
+  const lower = (p: Pt[]) => smooth(onBone(leg.knee, leg.a2, p.map(([u, v]) => [u * k2, v] as Pt), leg.s))
+  return [
+    { d: lower(B.shin), tone: 'skin' },
+    { d: finger({ x: leg.ankle.x, y: -5.4 }, { x: leg.ball.x, y: -4.4 }, 5.4, 4.4), tone: 'shoe' },
+    { d: circle(leg.hip, 8.6), tone: 'skin' },
+    { d: upper(B.thigh), tone: 'skin' },
+    { d: lower(F.calfOut), tone: 'belly', muscle: 'calves' },
+    { d: lower(F.calfIn), tone: 'belly', muscle: 'calves' },
+    { d: upper(F.quadOut), tone: 'belly', muscle: 'quads' },
+    { d: upper(F.quadIn), tone: 'belly', muscle: 'quads' },
+    { d: circle(leg.hip, 9.4), tone: 'short' },
+    { d: upper(B.short), tone: 'short' },
+    // Çömelince diz izleyene yaklaşır ve şortun önünde kalır
+    { d: circle(leg.knee, 5.9), tone: 'skin' },
+    { d: circle(leg.knee, 2.9), tone: 'belly' },
+  ]
+}
+
+function standArm(arm: Arm, hand: HandKind): Shape[] {
+  const { k1, k2 } = arm.deep ?? { k1: 1, k2: 1 }
+  const upper = (p: Pt[]) => smooth(onBone(arm.shoulder, arm.a1, p.map(([u, v]) => [u > 0 ? u * k1 : u, v] as Pt), arm.s))
+  const lower = (p: Pt[]) => smooth(onBone(arm.elbow, arm.a2, p.map(([u, v]) => [u * k2, v] as Pt), arm.s))
+  return [
+    { d: upper(B.upperArm), tone: 'skin' },
+    { d: circle(arm.shoulder, 6.6), tone: 'skin' },
+    { d: circle(arm.elbow, 4.8), tone: 'skin' },
+    { d: upper(F.triceps), tone: 'belly', muscle: 'triceps' },
+    { d: upper(F.biceps), tone: 'belly', muscle: 'biceps' },
+    { d: upper(FRONT_DELT), tone: 'belly', muscle: 'frontDelt' },
+    { d: lower(B.forearm), tone: 'skin' },
+    { d: lower(B.forearmOut), tone: 'belly', muscle: 'forearm' },
+    { d: lower(B.forearmIn), tone: 'belly', muscle: 'forearm' },
+    ...handShapes(arm.wrist, arm.hand, hand, arm.s),
+  ]
+}
+
+function standTorso(b: Body, breath: number): Shape[] {
+  // Öne eğilen gövde önden bakınca kısalır; yana eğim bütün gövdeyi döndürür
+  const k = Math.cos((b.torso * Math.PI) / 180)
+  const at = (x: number, up: number) => along(b.hip, 180 - b.spine, up * k, -x)
+  const w = 1 + breath * 0.02
+  const both = (make: (s: 1 | -1) => Pt[]) => smooth([...make(1), ...make(-1).reverse()].map(([x, u]) => at(x, u)))
+  const pair = (muscle: Muscle, pts: Pt[]): Shape[] =>
+    ([1, -1] as const).map((s) => ({ d: smooth(pts.map(([x, u]) => at(s * x, u))), tone: 'belly', muscle }))
+  // Baş öne eğilse de boyu kısalmaz
+  const neck = at(0, 56)
+  const head = add(neck, { x: Math.sin((b.spine * Math.PI) / 180) * 18, y: -20 * Math.sqrt(k) })
+  return [
+    { d: limb(add(neck, { x: 0, y: 4 }), head, 6.4, 5.2), tone: 'skin' },
+    { d: both((s) => [
+      [s * 6, 60], [s * 11, 55.5], [s * 19, 52.5], [s * 21 * w, 46], [s * 18.6 * w, 38], [s * 15.6, 27], [s * 13.2, 17], [s * 14.4, 8], [s * 16.4, 0], [s * 13, -7], [s * 3, -9],
+    ]), tone: 'skin' },
+    { d: circle(add(head, { x: 8.8, y: 0.4 }), 1.8), tone: 'skin' },
+    { d: circle(add(head, { x: -8.8, y: 0.4 }), 1.8), tone: 'skin' },
+    { d: oval(head, [[0, -11.6], [5.8, -9.8], [8.7, -3.6], [8, 3.4], [5, 9.4], [0, 11.8], [-5, 9.4], [-8, 3.4], [-8.7, -3.6], [-5.8, -9.8]]), tone: 'skin' },
+    ...pair('traps', [[3.4, 58.6], [9, 56], [15, 53.6], [9, 52.8], [4, 54]]),
+    ...pair('chest', [[1, 51], [8, 52], [15.4, 49.6], [17.4, 44], [13, 38.4], [6, 37], [1, 38.6]]),
+    ...pair('obliques', [[9, 34], [14.6, 32], [13, 24], [11.6, 16], [12.6, 11], [9.4, 13], [8.6, 24]]),
+    ...pair('abs', [[0.7, 34.6], [6.6, 34], [7, 30], [6.4, 28], [0.7, 28]]),
+    ...pair('abs', [[0.7, 26.8], [6.4, 26.8], [6.6, 23], [6, 20.8], [0.7, 20.6]]),
+    ...pair('abs', [[0.7, 19.4], [6, 19.6], [6, 15], [4.4, 11.4], [0.7, 10.6]]),
+    { d: both((s) => [[s * 1, 12], [s * 13.4, 13], [s * 15.8, 6], [s * 17.4, -1], [s * 14, -8], [s * 3, -10]]), tone: 'short' },
+  ]
+}
+
 /** Arkadan öne doğru sıralı çizim grupları. Sıra ve parça sayısı her karede aynıdır. */
 export function drawBody(b: Body, opts: { breath?: number; hand?: HandKind; planted?: { near: number; far: number } } = {}): Group[] {
   const { breath = 0, hand = 'relaxed', planted = { near: 0, far: 0 } } = opts
@@ -337,6 +415,13 @@ export function drawBody(b: Body, opts: { breath?: number; hand?: HandKind; plan
       { id: 'farArm', far: false, shapes: frontArm(b.far.arm) },
       { id: 'arm', far: false, shapes: frontArm(b.near.arm) },
       { id: 'head', far: false, shapes: frontHead(b) },
+    ]
+  }
+  if (b.view === 'stand') {
+    return [
+      { id: 'body', far: false, shapes: [...standTorso(b, breath), ...standLeg(b.far.leg), ...standLeg(b.near.leg)] },
+      { id: 'farArm', far: false, shapes: standArm(b.far.arm, hand) },
+      { id: 'arm', far: false, shapes: standArm(b.near.arm, hand) },
     ]
   }
   const glute: Shape = {

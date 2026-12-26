@@ -18,6 +18,14 @@ const swap = (p: Pose): Pose => ({
 })
 const ARCHER_PULL: Frame[] = [...PULL_SIDE, ...PULL_SIDE.map((f) => ({ ...f, pose: swap(f.pose) }))]
 
+/** Yan lunge: kalçanın yolu; ikinci yarı ilkinin aynasıdır */
+const SIDE_LUNGE: Frame[] = [1, -1].flatMap((s): Frame[] => [
+  { pose: pose({ torso: 4, drop: 10 }), hold: 0.06, move: 0.56 },
+  { pose: pose({ torso: 20, sway: 3 * s, shift: 17 * s, drop: 26, depth: 14 }), move: 0.54 },
+  { pose: pose({ torso: 33, sway: 5 * s, shift: 32 * s, drop: 46, depth: 28 }), hold: 0.1, move: 0.44 },
+  { pose: pose({ torso: 23, sway: 3 * s, shift: 18 * s, drop: 28, depth: 15 }), move: 0.6 },
+])
+
 export const MOTIONS = {
   // Kontrollü iniş, güçlü itiş; yukarıda kürek kemikleri açılır, sırt hafif yuvarlanır.
   sinav: {
@@ -331,6 +339,126 @@ export const MOTIONS = {
     root: { part: 'hands', at: { x: 0, y: 0 } },
     contacts: [{ part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
     frames: ARCHER_PULL,
+  },
+  // --- 3. grup: bacak ---
+  // Önden: ayaklar geniş, parmak uçları dışa dönük; dizler ayak yönünde açılır.
+  'sumo-squat': {
+    view: 'stand', ground: true, hand: 'fist', peak: 2,
+    stance: { near: { x: 34, turn: 48 }, far: { x: -34, turn: 48 }, clasp: { x: 5, y: 12, z: 21 } },
+    root: { part: 'ball', at: { x: 43.66, y: 0 } },
+    frames: [
+      { pose: pose({ torso: 2, drop: 4 }), hold: 0.12, move: 0.66 },
+      { pose: pose({ torso: 9, drop: 24, depth: 8 }), move: 0.6 },
+      { pose: pose({ torso: 15, drop: 44, depth: 12 }), hold: 0.1, move: 0.44 },
+      { pose: pose({ torso: 13, drop: 27, depth: 9 }), move: 0.62 },
+    ],
+  },
+  // Çöküş, itiş, uçuş ve dizlerle yumuşak iniş; kollar iterken öne savrulur.
+  'jump-squat': {
+    view: 'side', ground: true, hand: 'relaxed', peak: 5, jump: { up: 0.94, down: 1.43 },
+    root: { part: 'ball', at: { x: 13, y: 0 } },
+    frames: [
+      { pose: pose({ spine: 2, hip: 3.8, knee: 7.8, ankle: 3.9, shoulder: 4, elbow: 14 }), hold: 0.1, move: 0.36 },
+      { pose: pose({ torso: 30, spine: -2, hip: 80, knee: 78.7, ankle: 28.8, shoulder: 0, elbow: 18 }), move: 0.26 },
+      { pose: pose({ torso: 42, spine: -3, hip: 122.5, knee: 111.8, ankle: 31.4, shoulder: -8, elbow: 22 }), hold: 0.04, move: 0.16 },
+      { pose: pose({ torso: 27, spine: -2, hip: 72.5, knee: 73.9, ankle: 22.4, shoulder: 42, elbow: 30 }), move: 0.11 },
+      { pose: pose({ torso: 8, hip: 21.7, knee: 21.4, ankle: -34.3, shoulder: 72, elbow: 24 }), move: 0.18 },
+      { pose: pose({ torso: 3, spine: -2, hip: 15.6, knee: 17.6, ankle: -49, shoulder: 112, elbow: 20 }), move: 0.18 },
+      { pose: pose({ torso: 10, hip: 32.4, knee: 39.3, ankle: -11.1, shoulder: 94, elbow: 24 }), move: 0.13 },
+      { pose: pose({ torso: 33, spine: -2, hip: 91.1, knee: 89.4, ankle: 31.3, shoulder: 58, elbow: 28 }), hold: 0.04, move: 0.5 },
+    ],
+  },
+  // Öndeki ayak yerinden oynamaz; arkadaki geriye uzanır, parmak ucuna basar, dizle iner.
+  'geri-lunge': {
+    view: 'side', ground: true, hand: 'relaxed', peak: 4,
+    root: { part: 'ball', at: { x: 13, y: 0 } },
+    contacts: [{ part: 'farBall', at: 0, during: [7, 0] }, { part: 'farBall', at: 3, during: [3, 4] }],
+    frames: [
+      { pose: pose({ spine: 2, hip: 3.8, knee: 7.8, ankle: 3.9, shoulder: 2, elbow: 18, far: { hip: 3.8, knee: 7.8, ankle: 3.9, shoulder: 4, elbow: 18 } }), hold: 0.1, move: 0.26 },
+      { pose: pose({ torso: 2, spine: 2, hip: 10.6, knee: 17.4, ankle: 8.8, shoulder: -4, elbow: 24, far: { hip: 18.9, knee: 40, ankle: 0, shoulder: 8, elbow: 26 } }), move: 0.3 },
+      { pose: pose({ torso: 5, spine: 1, hip: 26.4, knee: 33.6, ankle: 12.2, shoulder: -16, elbow: 38, far: { hip: 9.3, knee: 58, ankle: 11.7, shoulder: 18, elbow: 38 } }), move: 0.3 },
+      { pose: pose({ torso: 8, hip: 66.7, knee: 70.2, ankle: 11.5, shoulder: -28, elbow: 50, far: { hip: -7.4, knee: 53.4, ankle: 20.8, shoulder: 28, elbow: 46 } }), move: 0.46 },
+      { pose: pose({ torso: 10, hip: 99.1, knee: 94.4, ankle: 5.3, shoulder: -26, elbow: 60, far: { hip: 17.3, knee: 107.2, ankle: 36.9, shoulder: 34, elbow: 56 } }), hold: 0.08, move: 0.42 },
+      { pose: pose({ torso: 11, hip: 72.6, knee: 73.4, ankle: 11.7, shoulder: -26, elbow: 50, far: { hip: -2.7, knee: 58.3, ankle: 25.9, shoulder: 29, elbow: 46 } }), move: 0.32 },
+      { pose: pose({ torso: 6, spine: 1, hip: 25.7, knee: 31.6, ankle: 11.9, shoulder: -10, elbow: 36, far: { hip: 6, knee: 49.7, ankle: 17.7, shoulder: 18, elbow: 36 } }), move: 0.3 },
+      { pose: pose({ torso: 2, spine: 2, hip: 9.7, knee: 15.6, ankle: 7.9, shoulder: 2, elbow: 24, far: { hip: 17.4, knee: 34.4, ankle: 9.1, shoulder: 8, elbow: 26 } }), move: 0.24 },
+    ],
+  },
+  // Önden: kalça bir yana ve geriye kayar, öbür bacak düz kalır; sonra diğer yana.
+  'yan-lunge': {
+    view: 'stand', ground: true, hand: 'fist', peak: 2,
+    stance: { near: { x: 47, turn: 28 }, far: { x: -47, turn: 28 }, clasp: { x: 5, y: 12, z: 21 } },
+    root: { part: 'ball', at: { x: 53.103, y: 0 } },
+    frames: SIDE_LUNGE,
+  },
+  // Arka ayağın üstü sehpada; gövde öndeki bacağın üstünde dik iner.
+  'bulgarian-split-squat': {
+    view: 'side', ground: true, hand: 'fist', peak: 2, props: [{ kind: 'bench', x: -132, w: 62, top: 42 }],
+    root: { part: 'ball', at: { x: 13, y: 0 } },
+    contacts: [{ part: 'farAnkle', at: 0 }],
+    frames: [
+      { pose: pose({ torso: 6, neck: -3, hip: 25.8, knee: 27.6, ankle: 7.9, shoulder: 34, elbow: 118, far: { hip: -28.1, knee: 45.8, ankle: -58.1, shoulder: 38, elbow: 118 } }), hold: 0.12, move: 0.62 },
+      { pose: pose({ torso: 11, neck: -5.5, hip: 65.4, knee: 74.5, ankle: 20.1, shoulder: 36, elbow: 118, far: { hip: -8.7, knee: 91.3, ankle: -27, shoulder: 40, elbow: 118 } }), move: 0.6 },
+      { pose: pose({ torso: 15, neck: -7.5, hip: 103.8, knee: 100.8, ankle: 12.1, shoulder: 38, elbow: 118, far: { hip: -10.2, knee: 123.6, ankle: 10.9, shoulder: 42, elbow: 118 } }), hold: 0.08, move: 0.42 },
+      { pose: pose({ torso: 14, neck: -7, hip: 73.1, knee: 79.1, ankle: 20.1, shoulder: 36, elbow: 118, far: { hip: -4.9, knee: 96.8, ankle: -22.3, shoulder: 40, elbow: 118 } }), move: 0.6 },
+    ],
+  },
+  // Sırt duvarda, uyluklar yere paralel; yalnızca nefes.
+  'duvar-oturusu': {
+    view: 'side', ground: true, hand: 'relaxed', peak: 0, still: true, props: [{ kind: 'wall', x: -13, left: true }],
+    root: { part: 'ball', at: { x: 57, y: 0 } },
+    frames: [
+      { pose: pose({ shoulder: 8, elbow: 14, wrist: 2, hip: 90, knee: 90 }), move: 1.7 },
+      { pose: pose({ spine: 1.5, neck: -0.5, shoulder: 9, elbow: 14, wrist: 2, hip: 90, knee: 90 }), move: 2.1 },
+    ],
+  },
+  // Omuzlar ve ayaklar yerde; omuzdan dize düz çizgi olana kadar kalça yükselir.
+  'glute-bridge': {
+    view: 'side', ground: true, lying: true, hand: 'flat', peak: 2,
+    root: { part: 'shoulder', at: { x: -50, y: -12.6 } },
+    contacts: [{ part: 'ball', at: 0 }, { part: 'farBall', at: 0 }, { part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
+    frames: [
+      { pose: pose({ torso: -89, spine: -1, neck: 6, shoulder: -7, elbow: 7, wrist: 4, hip: 57.3, knee: 127.9, ankle: -18.5 }), hold: 0.12, move: 0.4 },
+      { pose: pose({ torso: -99, spine: 2, neck: 13, shoulder: -14, elbow: 7, wrist: 4, hip: 35.5, knee: 125, ankle: -9.5 }), move: 0.42 },
+      { pose: pose({ torso: -114, spine: 1, neck: 29, shoulder: -30, elbow: 7, wrist: 4, hip: 0.7, knee: 111.8, ankle: -2.9 }), hold: 0.15, move: 0.6 },
+      { pose: pose({ torso: -101, spine: 3, neck: 14, shoulder: -15, elbow: 7, wrist: 4, hip: 31.4, knee: 124.1, ankle: -8.3 }), move: 0.62 },
+    ],
+  },
+  // Bir ayak yerde; öbür bacak uyluklar yan yana kalacak biçimde düz uzanır.
+  'tek-bacak-glute-bridge': {
+    view: 'side', ground: true, lying: true, hand: 'flat', peak: 2,
+    root: { part: 'shoulder', at: { x: -50, y: -12.6 } },
+    contacts: [{ part: 'ball', at: 0 }, { part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
+    frames: [
+      { pose: pose({ torso: -89, spine: -1, neck: 6, shoulder: -7, elbow: 7, wrist: 4, hip: 57.3, knee: 127.9, ankle: -18.5, far: { hip: 57.3, knee: 4, ankle: -16 } }), hold: 0.12, move: 0.4 },
+      { pose: pose({ torso: -99, spine: 2, neck: 13, shoulder: -14, elbow: 7, wrist: 4, hip: 35.5, knee: 125, ankle: -9.5, far: { hip: 35.5, knee: 4, ankle: -16 } }), move: 0.42 },
+      { pose: pose({ torso: -114, spine: 1, neck: 29, shoulder: -30, elbow: 7, wrist: 4, hip: 0.7, knee: 111.8, ankle: -2.9, far: { hip: 0.7, knee: 4, ankle: -16 } }), hold: 0.15, move: 0.6 },
+      { pose: pose({ torso: -101, spine: 3, neck: 14, shoulder: -15, elbow: 7, wrist: 4, hip: 31.4, knee: 124.1, ankle: -8.3, far: { hip: 31.4, knee: 4, ankle: -16 } }), move: 0.62 },
+    ],
+  },
+  // Parmak kökleri basamağın kenarında: topuk önce basamağın altına iner, sonra yükselir.
+  'calf-raise': {
+    view: 'side', ground: true, hand: 'relaxed', peak: 2, props: [{ kind: 'bench', x: 6, w: 44, top: 14 }],
+    root: { part: 'ball', at: { x: 13, y: -14 } },
+    contacts: [{ part: 'farBall', at: 0 }],
+    frames: [
+      { pose: pose({ torso: 1, spine: 2, neck: -2, hip: -1.8, knee: 8.7, ankle: 27.5, shoulder: 3, elbow: 12 }), hold: 0.1, move: 0.34 },
+      { pose: pose({ torso: 1, spine: 2, neck: -2, hip: -0.8, knee: 7.8, ankle: -2.4, shoulder: 3, elbow: 12 }), move: 0.36 },
+      { pose: pose({ torso: 1, spine: 2, neck: -2, hip: 2.8, knee: 6.7, ankle: -39.1, shoulder: 3, elbow: 12 }), hold: 0.15, move: 0.55 },
+      { pose: pose({ torso: 1, spine: 2, neck: -2, hip: -0.3, knee: 7.8, ankle: -6.9, shoulder: 3, elbow: 12 }), move: 0.5 },
+    ],
+  },
+  // Eller göğüs hizasındaki bara tutunur; tek bacakla çökerken öbür bacak önde düz kalır.
+  'destekli-pistol-squat': {
+    view: 'side', ground: true, hand: 'hook', peak: 2, props: [{ kind: 'barEnd', x: 48.1, top: 107.0 }],
+    root: { part: 'ball', at: { x: 13, y: 0 } },
+    contacts: [{ part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
+    frames: [
+      { pose: pose({ torso: 1, neck: -0.6, shoulder: 38.6, elbow: 24.2, wrist: 33.1, hip: 7.1, knee: 12.3, ankle: 6.2, far: { hip: 25, knee: 4, ankle: 8, shoulder: 38.6, elbow: 24.2, wrist: 33.1 } }), hold: 0.12, move: 0.7 },
+      { pose: pose({ torso: 12, neck: -7.2, shoulder: 49.9, elbow: 73.3, wrist: -16.2, hip: 61.8, knee: 81.5, ankle: 31.7, far: { hip: 60, knee: 4, ankle: 8, shoulder: 49.9, elbow: 73.3, wrist: -16.2 } }), move: 0.66 },
+      { pose: pose({ torso: 22, neck: -13.2, shoulder: 108.9, elbow: 58.5, wrist: -50.5, hip: 116.5, knee: 126.6, ankle: 32.1, far: { hip: 104, knee: 4, ankle: 8, shoulder: 108.9, elbow: 58.5, wrist: -50.5 } }), hold: 0.1, move: 0.46 },
+      { pose: pose({ torso: 17, neck: -10.2, shoulder: 56.6, elbow: 84.9, wrist: -29.5, hip: 73.7, knee: 90.2, ankle: 33.6, far: { hip: 73, knee: 4, ankle: 8, shoulder: 56.6, elbow: 84.9, wrist: -29.5 } }), move: 0.66 },
+    ],
   },
 } satisfies Record<string, Motion>
 

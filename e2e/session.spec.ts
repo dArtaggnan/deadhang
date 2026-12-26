@@ -29,6 +29,7 @@ const tap = async (page: Page, name: string) => {
 }
 
 test('uçtan uca: ısınma, set, düzeltme, dinlenme, plank, özet, hedefe sayım', async ({ page }) => {
+  test.setTimeout(45_000) // sanal saat birkaç dakikalık animasyonun bütün karelerini çizdirir
   await page.addInitScript(() => {
     // Çalan uyarıları say
     const w = window as unknown as { beeps: number }

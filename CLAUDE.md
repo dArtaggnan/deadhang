@@ -12,7 +12,7 @@ Tek kullanıcılı, Türkçe calisthenics ve günlük hedef takip uygulaması. G
 1. Temel yapı, tasarım, günlük hedefler, Bugün ekranı, PWA, JSON yedekleme, GitHub Pages yayını.
 2. İskelet sistemi ve 6 hareket (şınav, barfiks, squat, plank, lunge, leg raise), `#/onizleme`. Animasyon kalitesi onaylanmadan diğer hareketlere geçilmez.
 3. Haftalık program, şablonlar ve süreli oturum, bu 6 hareketle uçtan uca.
-4. Kalan 54 hareket, onarlı gruplar; her grubun sonunda dur. Yapılan: 1. grup (duvar, eğimli, diz, geniş, elmas, decline, archer, pike şınav, bench dip, paralel dip); 2. grup (pseudo planche şınav, duvarda amuda duruş, dead hang, scapular pull-up, avustralya barfiksi, negatif barfiks, chin-up, geniş, L-sit ve archer barfiks). Sıradaki: bacak hareketleri. Hazır programlar son grupta güncellenecek.
+4. Kalan 54 hareket, onarlı gruplar; her grubun sonunda dur. Yapılan: 1. grup (duvar, eğimli, diz, geniş, elmas, decline, archer, pike şınav, bench dip, paralel dip); 2. grup (pseudo planche şınav, duvarda amuda duruş, dead hang, scapular pull-up, avustralya barfiksi, negatif barfiks, chin-up, geniş, L-sit ve archer barfiks); 3. grup (duvar oturuşu, sumo, jump, geri ve yan lunge, bulgarian split squat, destekli pistol, glute bridge, tek bacak glute bridge, calf raise). Sıradaki 4. grup: pistol squat, nordic curl negatifi, sonra karın ve core. Hazır programlar son grupta güncellenecek.
 5. Geçmiş, grafikler, ilerleme önerileri.
 
 Sekmeler ancak ekranları hazır olunca görünür.
@@ -69,7 +69,8 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Pozlar `src/data/motions.ts` içinde yalnızca eklem açılarıdır. Yeni hareket: açıları yaz, `root` ve `contacts` ile sabit noktaları belirt, testleri çalıştır, üç pozun görüntüsüne **gözle bak**.
 - Robot gibi görünmesin: figür ara pozlarda durmaz (hız korunur), serbest kollar ve baş gövdeyi biraz geriden izler, `hold` yalnızca dönüş noktalarında ve en çok 0,15 sn. Bir tekrar yaklaşık 2,5-3 sn; iniş çıkıştan yavaş.
 - Her hareketi gerçek evreleriyle yaz (ör. lunge: topuk kalkışı, savurma, basış, dip, itiş, dönüş); iki uç poz yetmez.
-- Üç görünüm var: `side`, `back` ve `front`. `front`, yüzüstü duran kişiye baş tarafından bakar; yandan ayırt edilmeyen şınav türleri içindir. Kollar üç boyutta çözülür (`grips`, `flare`, `sway`), kemik boyu derinlikle birlikte sabittir.
+- Dört görünüm var: `side`, `back`, `front` ve `stand`. `stand` ayakta duran kişiye önden bakar (sumo, yan lunge): ayakların yeri `stance`, kalçanın yolu `shift`/`drop`/`depth` ile verilir, bacaklar üç boyutta çözülür. `front`, yüzüstü duran kişiye baş tarafından bakar; yandan ayırt edilmeyen şınav türleri içindir. Kollar üç boyutta çözülür (`grips`, `flare`, `sway`), kemik boyu derinlikle birlikte sabittir.
+- Zıplama `jump: { up, down }` ile yazılır: kalça bu anlar arasında yerçekimi eğrisini izler. Anlar, kalkış ve inişte hız sıçramayacak biçimde seçilir; test denetler.
 - Nesneler `props` ile verilir: `wall`, `bench`, `rail` (iki paralel bar; biri gövdenin arkasında, biri önünde), `barEnd` (ucundan görülen barfiks barı). Diz üstü hareketlerde kök nokta `knee`, topuk üstündekilerde `ankle` olur.
 - Eller `src/skeleton/hands.ts` içinde: her harekette parmaklı, tutuşa göre seçilir (`hand`). Barı tutan el bara gerçekten değmeli, havada durmamalı.
 - Arkadan görünümde sol yan sağın birebir aynasıdır (`mirrorBody`). Yatay hareketlerde `lying: true`.
