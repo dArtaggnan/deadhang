@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import type { Day } from '../logic/day'
 import type { Entry, Goal, GoalVersion } from '../logic/goals'
 import { linkByName } from '../logic/presets'
+import type { Measurement, MetricId, Profile } from '../logic/profile'
 import { endEarly, startSession, type Change, type Session, type SetLog } from '../logic/session'
 import { copyWorkout, workoutOn, type PlanDay, type Workout } from '../logic/workout'
 
@@ -12,6 +13,9 @@ class DeadhangDB extends Dexie {
   planDays!: Table<PlanDay, string>
   sessions!: Table<Session, string>
   sets!: Table<SetLog, string>
+  /** En çok bir satır: 'me' */
+  profile!: Table<Profile, string>
+  measurements!: Table<Measurement, string>
 
   constructor() {
     super('deadhang')
@@ -23,6 +27,7 @@ class DeadhangDB extends Dexie {
     this.version(2)
       .stores({ planDays: 'id, weekday', sessions: 'id, day, status', sets: 'id, day, sessionId, exerciseId' })
       .upgrade((tx) => tx.table<Goal>('goals').toCollection().modify((g) => { linkGoal(g) }))
+    this.version(3).stores({ profile: 'id', measurements: 'id, metric' })
   }
 }
 
@@ -81,6 +86,27 @@ export async function addEntry(goalId: string, day: Day, amount: number): Promis
 
 export const removeEntry = (id: string) => db.entries.delete(id)
 export const putEntry = (entry: Entry) => db.entries.put(entry)
+
+// --- Profil ve ölçümler ---
+
+export type Values = Partial<Record<MetricId, number>>
+const measurement = (metric: MetricId, value: number, day: Day): Measurement => ({ id: `${day}:${metric}`, day, metric, value })
+
+/** Bilgileri kaydeder; `values` içindeki ölçüler bugünün ölçümü olur. */
+export const saveProfile = (profile: Omit<Profile, 'id'>, values: Values, today: Day) =>
+  db.transaction('rw', db.profile, db.measurements, async () => {
+    await db.profile.put({ ...profile, id: 'me' })
+    await db.measurements.bulkPut(Object.entries(values).map(([m, v]) => measurement(m as MetricId, v, today)))
+  })
+/** Aynı gün ikinci kez girilirse öncekinin yerine geçer; geri alma işlevi verir. */
+export async function addMeasurement(metric: MetricId, value: number, day: Day): Promise<() => Promise<unknown>> {
+  const row = measurement(metric, value, day)
+  const before = await db.measurements.get(row.id)
+  await db.measurements.put(row)
+  return () => (before ? db.measurements.put(before) : db.measurements.delete(row.id))
+}
+export const removeMeasurement = (id: string) => db.measurements.delete(id)
+export const putMeasurement = (m: Measurement) => db.measurements.put(m)
 
 // --- Haftalık program ---
 

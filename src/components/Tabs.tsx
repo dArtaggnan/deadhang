@@ -4,6 +4,7 @@ const TABS = [
   { path: '/', label: 'Bugün', icon: 'today' },
   { path: '/program', label: 'Program', icon: 'program' },
   { path: '/hareketler', label: 'Hareketler', icon: 'moves' },
+  { path: '/profil', label: 'Profil', icon: 'profile' },
 ] as const
 
 export const Tabs = ({ route }: { route: string }) => (

@@ -9,5 +9,5 @@
   <use href="#d" clip-path="url(#sag)" fill="none" stroke="#1b1918" stroke-width="28"/>
   <use href="#d" fill="#b0342a"/>
   <path d="M112 166H192V234H112Z" fill="#1b1918"/>
-  <path d="M0 180H200V220H0Z" fill="#c4bfba"/>
+  <path d="M0 180H216V220H0Z" fill="#c4bfba"/>
 </svg>

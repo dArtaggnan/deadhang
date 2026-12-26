@@ -7,7 +7,7 @@ import { workoutOn } from '../logic/workout'
 import { TEMPLATES } from '../data/templates'
 import {
   activeSession, addEntry, adjustSet, beginSession, changeSession, createGoal, db, dropIfEmpty, planUndo, removeEntry, savePlanDay,
-  saveWeek, transferPlanDay, updateGoal, type GoalDraft,
+  addMeasurement, saveProfile, saveWeek, transferPlanDay, updateGoal, type GoalDraft,
 } from './db'
 
 const draft: GoalDraft = {
@@ -95,12 +95,28 @@ describe('1. sürümden geçiş', () => {
   })
 })
 
+describe('profil', () => {
+  it('aynı gün ikinci ölçüm öncekinin yerine geçer, geri alınır', async () => {
+    await addMeasurement('sinav', 10, '2026-12-01')
+    const undo = await addMeasurement('sinav', 12, '2026-12-01')
+    expect((await db.measurements.toArray()).map((m) => m.value)).toEqual([12])
+    await undo()
+    expect((await db.measurements.toArray()).map((m) => m.value)).toEqual([10])
+  })
+  it('2. biçimdeki yedek açılır, profil boş kalır', async () => {
+    const old = { app: 'deadhang', format: 2, exportedAt: '2026-12-26T10:00:00Z', data: { goals: [], goalVersions: [], entries: [], planDays: [], sessions: [], sets: [] } }
+    await restoreBackup(parseBackup(JSON.stringify(old)))
+    expect([await db.profile.count(), await db.measurements.count()]).toEqual([0, 0])
+  })
+})
+
 describe('yedek', () => {
   it('dışa ve içe aktarma veriyi aynen geri getirir, sonradan eklenenin yerine geçer', async () => {
     const id = await createGoal(draft, '2026-12-01')
     await addEntry(id, '2026-12-01', 250)
     await savePlanDay(0, TEMPLATES[1]!.workouts[1]!, '2026-12-01')
     await beginSession(TEMPLATES[3]!.workouts[0]!)
+    await saveProfile({ age: 30, ageFrom: '2026-12-01', height: 178, equipment: ['bar'], days: 3 }, { weight: 78.5, sinav: 12 }, '2026-12-01')
     const text = JSON.stringify(await createBackup())
     const extra = await addEntry(id, '2026-12-02', 999)
     await createGoal({ ...draft, name: 'Fazla' }, '2026-12-02')

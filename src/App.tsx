@@ -10,6 +10,7 @@ import { Moves, movesView } from './screens/Moves'
 import { NewGoal } from './screens/NewGoal'
 import { PlanDay } from './screens/PlanDay'
 import { Preview } from './screens/Preview'
+import { PersonalPlan, ProfileForm, ProfileScreen } from './screens/Profile'
 import { Program, Templates } from './screens/Program'
 import { SessionScreen } from './screens/Session'
 import { Settings } from './screens/Settings'
@@ -35,6 +36,11 @@ export function App() {
     if (!id) screen = <Program today={today} />
     else if (id === 'hazir') screen = <Templates today={today} />
     else screen = <PlanDay key={id} weekday={Number(id)} today={today} />
+  }
+  if (section === 'profil') {
+    if (id === 'bilgiler') screen = <ProfileForm today={today} />
+    else if (id === 'plan') screen = <PersonalPlan today={today} />
+    else screen = <ProfileScreen today={today} />
   }
   if (section === 'antrenman') screen = <SessionScreen />
   if (section === 'ozet' && id) screen = <SummaryScreen key={id} id={id} />

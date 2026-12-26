@@ -42,7 +42,10 @@ export function Program({ today }: { today: Day }) {
               </li>
             ))}
           </ul>
-          <a className={empty ? 'button primary' : 'button'} href="#/program/hazir">Hazır programlar</a>
+          <div className="stack">
+            <a className={empty ? 'button primary' : 'button'} href="#/profil/plan">Bana göre program</a>
+            <a className="button" href="#/program/hazir">Hazır programlar</a>
+          </div>
         </>
       )}
     </Page>

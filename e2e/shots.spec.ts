@@ -7,7 +7,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
     const shot = (name: string, fullPage = false) => page.screenshot({ path: `e2e/shots/${name}-${colorScheme}.png`, fullPage })
     await page.goto('')
-    await page.getByText('İlk hedefini ekle').waitFor()
+    await page.getByText('Önce seni tanıyalım').waitFor()
     await shot('0-bos')
     for (const p of ['Su', 'Yürüyüş (adım)', 'Uyku', 'Şınav']) await addGoal(page, p)
     await addGoal(page, 'Kalori', '2400')

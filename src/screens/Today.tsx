@@ -20,7 +20,7 @@ export function Today({ today }: { today: Day }) {
   const [sheet, setSheet] = useState<{ id: string; typing: boolean } | null>(null)
   const toast = useToast()
   const data = useLiveQuery(async () => {
-    const [goals, versions, allEntries, allSets, plan, active, sessions] = await Promise.all([
+    const [goals, versions, allEntries, allSets, plan, active, sessions, profile] = await Promise.all([
       db.goals.toArray(),
       db.goalVersions.toArray(),
       db.entries.toArray(),
@@ -28,6 +28,7 @@ export function Today({ today }: { today: Day }) {
       db.planDays.toArray(),
       activeSession(),
       db.sessions.orderBy('day').toArray(),
+      db.profile.count(),
     ])
     const entries = allEntries.filter((e) => e.day === today)
     const sets = allSets.filter((s) => s.day === today)
@@ -44,7 +45,7 @@ export function Today({ today }: { today: Day }) {
       planned: plan.some((p) => p.workout),
       done: last && { session: last, summary: summarize(allSets.filter((s) => s.sessionId === last.id)) },
     }
-    return { list: progressOn(goals, versions, entries, sets, today), entries, hasGoals, training, week, streak: history.streak(today) }
+    return { list: progressOn(goals, versions, entries, sets, today), entries, hasGoals, hasProfile: profile > 0, training, week, streak: history.streak(today) }
   }, [today])
 
   async function add(goal: Goal, amount: number) {
@@ -52,7 +53,7 @@ export function Today({ today }: { today: Day }) {
     toast({ text: `${goal.name}: +${formatNumber(amount)} ${goal.unit}`, undo: () => removeEntry(id) })
   }
 
-  const firstRun = data && !data.hasGoals && !data.training.planned && !data.training.active
+  const firstRun = data && !data.hasGoals && !data.hasProfile && !data.training.planned && !data.training.active
   const list = data?.list ?? []
   const open = list.find((p) => p.goal.id === sheet?.id)
   const done = list.filter((p) => p.done).length
@@ -104,12 +105,19 @@ export function Today({ today }: { today: Day }) {
               <h2>Bugün için planlı hedef yok</h2>
               <a className="button" href="#/hedefler">Hedefleri gör</a>
             </>
+          ) : firstRun ? (
+            <>
+              <h2>Önce seni tanıyalım</h2>
+              <p>Yaşını, boyunu, kilonu ve kaç şınav, barfiks çekebildiğini yaz; haftalık programın sana göre çıksın.</p>
+              <a className="button primary" href="#/profil/bilgiler">Bilgilerimi gir</a>
+              <a className="button" href="#/hedefler/yeni">Hedef ekle</a>
+              <a className="button" href="#/program">Programı kendim kurayım</a>
+            </>
           ) : (
             <>
               <h2>İlk hedefini ekle</h2>
               <p>Su, yürüyüş, uyku, şınav ya da kendi belirlediğin bir şey. İlerlemeni buradan tek dokunuşla eklersin.</p>
-              <a className={firstRun ? 'button primary' : 'button'} href="#/hedefler/yeni">Hedef ekle</a>
-              {firstRun && <a className="button" href="#/program">Haftalık program kur</a>}
+              <a className="button" href="#/hedefler/yeni">Hedef ekle</a>
             </>
           )}
         </section>

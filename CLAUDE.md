@@ -39,7 +39,7 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Hedef kaldırılınca silinmez, `archivedFrom` alır; geçmiş kayıtları durur.
 - Kalori: hedefi kullanıcı girer, varsayılan sayı önerilmez. Kilo verme veya düşük kalori önerisi yok.
 - İçe aktarma önce doğrular, onay alır, sonra cihazdaki verinin **yerine geçer** (birleştirme yok).
-- Şema değişince Dexie sürümünü artır ve eski yedeklerin açıldığını test et. Şu an Dexie 2, yedek biçimi 2; biçim 1 yedekler `parseBackup` içinde yükseltilir.
+- Şema değişince Dexie sürümünü artır ve eski yedeklerin açıldığını test et. Şu an Dexie 3, yedek biçimi 3; biçim 1 ve 2 yedekler `parseBackup` içinde yükseltilir.
 
 ## Günlük seri
 - `logic/streak.ts`: en az bir hedefin veya antrenmanın tamamlandığı gün seriyi uzatır. Programdaki dinlenme günü ve hiçbir şeyin planlı olmadığı gün seriyi ne uzatır ne bozar. Bugün bitmeden seri bozulmaz.
@@ -55,12 +55,20 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Bitişteki kolay/tam/zor saklanır; öneri 5. aşamada bununla üretilecek. Hazır programlar 4. aşamada yeni hareketlerle güncellenecek, şınav/barfiks hedefinin hazır işaretli varyasyonları da (`presets.ts`).
 - iPhone'da kilitli ekranda ses çalmaz; süre yine doğru kalır.
 
+## Profil ve kişiye göre program
+- `profile` tablosunda tek satır (`me`): yaş (girildiği günle), boy, ekipman, haftalık gün. Kilo ve en fazla tekrarlar `measurements` tablosunda gün gün durur; kimlik `gün:ölçü`, aynı gün ikinci giriş öncekinin yerine geçer.
+- `pointsOf`: ilerleme çizgisi girilen ölçümlerden oluşur; antrenmanda son değeri **geçen** set de eklenir (saklanmaz, setlerden okunur). Geçmeyen set eklenmez.
+- `logic/planner.ts` programı kurallarla üretir, rastgelelik yoktur. Hedefler en fazla tekrarın yaklaşık üçte ikisidir ve bilinen değeri asla aşmaz (test denetler). Bilinmeyen değer kolaydan başlar.
+- Kilo ve boy yalnızca zıplamayı, ısınmayı ve dinlenmeyi ayarlar. BMI gösterilmez, kilodaki değişim iyi/kötü diye yorumlanmaz.
+- Program önce önizlenir, kullanıcı onaylayınca haftanın yerine geçer ve geri alınabilir.
+
 ## Tasarım
 - Doğal kırmızı, siyah ve gri. Neon, parlama, renk geçişi, cam efekti yok. Renkler `src/styles/tokens.css` içinde.
 - Logo bara asılmış "D" harfidir. Logoda insan figürü kullanılmaz (kullanıcı istemedi).
 - Her ekranın üstünde siyah alan (`.hero`) var; iPhone durum çubuğu (`black-translucent`) onun üstünde durur.
 - Kırmızı ilerlemeyi ve ana eylemi gösterir, süs için kullanılmaz.
 - Yazı tipi Barlow, sayılar ve başlıklar Barlow Condensed; paketle gelir, internet gerekmez.
+- Yakınlaştırma kapalıdır: viewport, `touch-action: pan-x pan-y` (html ve dialog) ve `gesturestart`. Üçü birlikte durur; iOS yalnızca viewport'u dinlemeyebilir.
 - Önce iPhone: tek elle kullanım, dokunma alanı en az 48 px, giriş alanlarında yazı en az 16 px (iOS yakınlaştırmasın).
 - Kaçırılan gün veya eksik hedef için suçlayıcı metin yok.
 

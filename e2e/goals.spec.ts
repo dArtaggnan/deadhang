@@ -4,7 +4,7 @@ import { addGoal, useTemplate } from './helpers'
 
 test('ilk açılış, hedef ekleme, hızlı ekleme, geri alma, yenileme', async ({ page }) => {
   await page.goto('')
-  await expect(page.getByRole('heading', { name: 'İlk hedefini ekle' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Önce seni tanıyalım' })).toBeVisible()
   await addGoal(page, 'Su')
   const row = page.locator('.goals > li').filter({ hasText: 'Su' })
   await row.getByRole('button', { name: 'Su +250 ml' }).click()

@@ -14,6 +14,9 @@ applyTheme(readTheme())
 // Tarayıcı yer açmak için kayıtları silmesin; desteklenmiyorsa sorun değil.
 void navigator.storage?.persist?.()
 
+// iPhone, sayfadaki yakınlaştırma yasağını tek başına dinlemeyebilir; hareket burada da durdurulur.
+document.addEventListener('gesturestart', (e) => e.preventDefault())
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
