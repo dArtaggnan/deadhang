@@ -20,7 +20,7 @@ export function Today({ today }: { today: Day }) {
   const [sheet, setSheet] = useState<{ id: string; typing: boolean } | null>(null)
   const toast = useToast()
   const data = useLiveQuery(async () => {
-    const [goals, versions, allEntries, allSets, plan, active, sessions, profile] = await Promise.all([
+    const [goals, versions, allEntries, allSets, plan, active, sessions, profile, reminders] = await Promise.all([
       db.goals.toArray(),
       db.goalVersions.toArray(),
       db.entries.toArray(),
@@ -29,6 +29,7 @@ export function Today({ today }: { today: Day }) {
       activeSession(),
       db.sessions.orderBy('day').toArray(),
       db.profile.count(),
+      db.reminders.get('me'),
     ])
     const entries = allEntries.filter((e) => e.day === today)
     const sets = allSets.filter((s) => s.day === today)
@@ -42,6 +43,7 @@ export function Today({ today }: { today: Day }) {
     const training: Training = {
       active,
       workout: workoutOn(plan, weekdayOf(today), today),
+      time: reminders?.times[weekdayOf(today)],
       planned: plan.some((p) => p.workout),
       done: last && { session: last, summary: summarize(allSets.filter((s) => s.sessionId === last.id)) },
     }
@@ -163,13 +165,15 @@ function Streak({ count, week, today }: { count: number; week: { day: Day; mark:
 interface Training {
   active: Session | undefined
   workout: Workout | null
+  /** Başlama saati, seçildiyse */
+  time: string | undefined
   /** Haftada en az bir antrenman günü var mı */
   planned: boolean
   done: { session: Session; summary: Summary } | undefined
 }
 
 /** Günün antrenmanı: başlat, sürdür, bitti veya dinlenme. */
-function TrainingCard({ active, workout, planned, done }: Training) {
+function TrainingCard({ active, workout, time, planned, done }: Training) {
   async function start(w: Workout) {
     unlockSound()
     await beginSession(w)
@@ -211,7 +215,7 @@ function TrainingCard({ active, workout, planned, done }: Training) {
   if (workout && workout.blocks.length > 0) {
     return (
       <section className="training">
-        <div><h2>{workout.name}</h2><p>{workoutLine(workout)}</p></div>
+        <div><h2>{workout.name}</h2><p>{time && `${time}, `}{workoutLine(workout)}</p></div>
         <button className="button primary big" onClick={() => void start(workout)}>Başlat</button>
       </section>
     )

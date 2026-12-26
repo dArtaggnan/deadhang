@@ -12,6 +12,8 @@ export default defineConfig({
       includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Bildirimi gösteren parça, üretilen service worker'a eklenir
+        importScripts: ['push-sw.js'],
         globIgnores: ['**/*vietnamese*'],
       },
       manifest: {
@@ -32,5 +34,9 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ['src/**/*.test.ts'] },
+  test: {
+    include: ['src/**/*.test.ts', 'server/**/*.test.ts'],
+    // Cloudflare'in modülü yalnızca kendi ortamında var; testte küçük bir taklidi kullanılır
+    alias: { 'cloudflare:workers': new URL('./server/test/workers.ts', import.meta.url).pathname },
+  },
 })

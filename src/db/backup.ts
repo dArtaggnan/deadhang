@@ -2,11 +2,12 @@ import { exerciseById } from '../data/exercises'
 import type { Entry, Goal, GoalVersion } from '../logic/goals'
 import type { Session, SetLog } from '../logic/session'
 import { METRICS, type Measurement, type Profile } from '../logic/profile'
+import { isTime as isClock, type Reminders } from '../logic/reminders'
 import type { PlanDay } from '../logic/workout'
 import { db, linkGoal } from './db'
 
-/** 1: hedefler. 2: program, oturumlar ve setler eklendi. 3: profil ve ölçümler eklendi. */
-export const BACKUP_FORMAT = 3
+/** 1: hedefler. 2: program, oturumlar ve setler eklendi. 3: profil ve ölçümler eklendi. 4: hatırlatma ayarları eklendi. */
+export const BACKUP_FORMAT = 4
 
 export interface Backup {
   app: 'deadhang'
@@ -16,6 +17,7 @@ export interface Backup {
     goals: Goal[]; goalVersions: GoalVersion[]; entries: Entry[]
     planDays: PlanDay[]; sessions: Session[]; sets: SetLog[]
     profile: Profile[]; measurements: Measurement[]
+    reminders: Reminders[]
   }
 }
 
@@ -33,6 +35,7 @@ export async function createBackup(): Promise<Backup> {
       sets: await db.sets.toArray(),
       profile: await db.profile.toArray(),
       measurements: await db.measurements.toArray(),
+      reminders: await db.reminders.toArray(),
     },
   }))
 }
@@ -78,6 +81,10 @@ const isProfile = (v: unknown) =>
   Array.isArray(v.equipment) && v.equipment.every((e) => e === 'bar' || e === 'parallel')
 const isMeasurement = (v: unknown) =>
   isRec(v) && isStr(v.id) && isDay(v.day) && METRICS.some((m) => m.id === v.metric) && isCount(v.value, 0)
+const isReminders = (v: unknown) =>
+  isRec(v) && v.id === 'me' && typeof v.water === 'boolean' && typeof v.goals === 'boolean' && typeof v.workouts === 'boolean' &&
+  isCount(v.waterGap, 60) && isClock(v.goalsAt) && isRec(v.times) &&
+  Object.entries(v.times).every(([day, time]) => /^[0-6]$/.test(day) && isClock(time))
 const all = (v: unknown, check: (x: unknown) => boolean) => Array.isArray(v) && v.every(check)
 
 /** Dosyayı denetler; sorun varsa kullanıcıya gösterilecek Türkçe mesajla hata fırlatır. */
@@ -97,11 +104,12 @@ export function parseBackup(text: string): Backup {
   const old = raw.format < 2
   if (old) raw.data = { ...raw.data, planDays: [], sessions: [], sets: [] }
   if (raw.format < 3) raw.data = { ...(raw.data as Rec), profile: [], measurements: [] }
-  const { goals, goalVersions, entries, planDays, sessions, sets, profile, measurements } = raw.data as Rec
+  if (raw.format < 4) raw.data = { ...(raw.data as Rec), reminders: [] }
+  const { goals, goalVersions, entries, planDays, sessions, sets, profile, measurements, reminders } = raw.data as Rec
   const valid =
     all(goals, isGoal) && all(goalVersions, isVersion) && all(entries, isEntry) &&
     all(planDays, isPlanDay) && all(sessions, isSession) && all(sets, isSet) &&
-    all(profile, isProfile) && all(measurements, isMeasurement)
+    all(profile, isProfile) && all(measurements, isMeasurement) && all(reminders, isReminders)
   if (!valid) throw new Error('Yedek dosyası bozuk görünüyor. Verilerin değiştirilmedi.')
   const backup = raw as unknown as Backup
   if (old) backup.data.goals.forEach(linkGoal)
@@ -120,5 +128,6 @@ export async function restoreBackup(backup: Backup): Promise<void> {
     await db.sets.bulkAdd(backup.data.sets)
     await db.profile.bulkAdd(backup.data.profile)
     await db.measurements.bulkAdd(backup.data.measurements)
+    await db.reminders.bulkAdd(backup.data.reminders)
   })
 }

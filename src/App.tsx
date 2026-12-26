@@ -12,6 +12,7 @@ import { PlanDay } from './screens/PlanDay'
 import { Preview } from './screens/Preview'
 import { PersonalPlan, ProfileForm, ProfileScreen } from './screens/Profile'
 import { Program, Templates } from './screens/Program'
+import { RemindersScreen } from './screens/Reminders'
 import { SessionScreen } from './screens/Session'
 import { Settings } from './screens/Settings'
 import { SummaryScreen } from './screens/Summary'
@@ -46,6 +47,7 @@ export function App() {
   if (section === 'ozet' && id) screen = <SummaryScreen key={id} id={id} />
   if (section === 'onizleme') screen = <Preview still={id === 'pozlar'} />
   if (section === 'ayarlar') screen = <Settings today={today} />
+  if (section === 'hatirlatmalar') screen = <RemindersScreen today={today} />
   if (section === 'hedefler') {
     if (!id) screen = <Goals today={today} />
     else if (id !== 'yeni') screen = <GoalForm key={id} goalId={id} today={today} />

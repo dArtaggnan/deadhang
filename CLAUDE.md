@@ -1,6 +1,6 @@
 # Deadhang
 
-Tek kullanıcılı, Türkçe calisthenics ve günlük hedef takip uygulaması. Giriş, hesap, sosyal özellik ve sunucu yok.
+Tek kullanıcılı, Türkçe calisthenics ve günlük hedef takip uygulaması. Giriş, hesap, sosyal özellik yok. Kayıtlar cihazda durur; tek sunucu, yalnızca bildirimleri vaktinde gönderen küçük `server/` parçasıdır (kullanıcı seçti).
 
 ## Çalışma kuralları
 - Aşamalar sırayla yapılır. Her aşamanın sonunda: test et, commit at, nasıl deneneceğini yaz, **dur**. Kullanıcı onaylamadan sonrakine geçme.
@@ -12,7 +12,7 @@ Tek kullanıcılı, Türkçe calisthenics ve günlük hedef takip uygulaması. G
 1. Temel yapı, tasarım, günlük hedefler, Bugün ekranı, PWA, JSON yedekleme, GitHub Pages yayını.
 2. İskelet sistemi ve 6 hareket (şınav, barfiks, squat, plank, lunge, leg raise), `#/onizleme`. Animasyon kalitesi onaylanmadan diğer hareketlere geçilmez.
 3. Haftalık program, şablonlar ve süreli oturum, bu 6 hareketle uçtan uca.
-4. Kalan 54 hareket, onarlı gruplar; her grubun sonunda dur. Yapılan: 1. grup (duvar, eğimli, diz, geniş, elmas, decline, archer, pike şınav, bench dip, paralel dip); 2. grup (pseudo planche şınav, duvarda amuda duruş, dead hang, scapular pull-up, avustralya barfiksi, negatif barfiks, chin-up, geniş, L-sit ve archer barfiks); 3. grup (duvar oturuşu, sumo, jump, geri ve yan lunge, bulgarian split squat, destekli pistol, glute bridge, tek bacak glute bridge, calf raise). 4. grup (pistol squat, nordic curl negatifi, bird dog, crunch, dead bug, yan plank, russian twist, hollow hold, asılı diz çekme, asılı bacak kaldırma). 5. grup (superman, L-sit, tuck planche, jumping jack, high knees, mountain climber, burpee, bear crawl, kol çevirme, bilek ısınması). Kalan 4, son grup: kedi-deve, kalça açma, hamstring, göğüs ve omuz esnetme. Hazır programlar son grupta güncellenecek.
+4. (Bitti: 60 hareket ve yeni hazır programlar.) Kalan 54 hareket, onarlı gruplar. 1. grup (duvar, eğimli, diz, geniş, elmas, decline, archer, pike şınav, bench dip, paralel dip); 2. grup (pseudo planche şınav, duvarda amuda duruş, dead hang, scapular pull-up, avustralya barfiksi, negatif barfiks, chin-up, geniş, L-sit ve archer barfiks); 3. grup (duvar oturuşu, sumo, jump, geri ve yan lunge, bulgarian split squat, destekli pistol, glute bridge, tek bacak glute bridge, calf raise). 4. grup (pistol squat, nordic curl negatifi, bird dog, crunch, dead bug, yan plank, russian twist, hollow hold, asılı diz çekme, asılı bacak kaldırma). 5. grup (superman, L-sit, tuck planche, jumping jack, high knees, mountain climber, burpee, bear crawl, kol çevirme, bilek ısınması). 6. grup (kedi-deve, kalça açma, hamstring, göğüs ve omuz esnetme).
 5. Geçmiş, grafikler, ilerleme önerileri.
 
 Sekmeler ancak ekranları hazır olunca görünür.
@@ -39,7 +39,7 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Hedef kaldırılınca silinmez, `archivedFrom` alır; geçmiş kayıtları durur.
 - Kalori: hedefi kullanıcı girer, varsayılan sayı önerilmez. Kilo verme veya düşük kalori önerisi yok.
 - İçe aktarma önce doğrular, onay alır, sonra cihazdaki verinin **yerine geçer** (birleştirme yok).
-- Şema değişince Dexie sürümünü artır ve eski yedeklerin açıldığını test et. Şu an Dexie 3, yedek biçimi 3; biçim 1 ve 2 yedekler `parseBackup` içinde yükseltilir.
+- Şema değişince Dexie sürümünü artır ve eski yedeklerin açıldığını test et. Şu an Dexie 4, yedek biçimi 4; eski biçimli yedekler `parseBackup` içinde yükseltilir.
 
 ## Günlük seri
 - `logic/streak.ts`: en az bir hedefin veya antrenmanın tamamlandığı gün seriyi uzatır. Programdaki dinlenme günü ve hiçbir şeyin planlı olmadığı gün seriyi ne uzatır ne bozar. Bugün bitmeden seri bozulmaz.
@@ -52,8 +52,18 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Oturumu yalnızca `changeSession(id, step, ...)` değiştirir: adım bu arada ilerlediyse işlem yok sayılır (çift dokunma).
 - Setler `sets` tablosunda; kimliği `oturum:adım`, aynı set iki kez yazılamaz. Hedefler tekrarı buradan okur.
 - Tekrar hedefine yalnızca tekrar, saniye hedefine yalnızca saniye ölçülü hareket bağlanır (`countableFor`).
-- Bitişteki kolay/tam/zor saklanır; öneri 5. aşamada bununla üretilecek. Hazır programlar 4. aşamada yeni hareketlerle güncellenecek, şınav/barfiks hedefinin hazır işaretli varyasyonları da (`presets.ts`).
+- Bitişteki kolay/tam/zor saklanır; öneri 5. aşamada bununla üretilecek.
+- Isınma süresi `WARMUP_MOVES` hareketlerine eşit bölünür ve animasyonla gösterilir (`templates.ts`, `Session.tsx`).
 - iPhone'da kilitli ekranda ses çalmaz; süre yine doğru kalır.
+
+## Hatırlatmalar ve bildirim sunucusu
+- iPhone kapalı web uygulamasına zamanlayıcı vermez. `logic/reminders.ts` kayıtlardan "şu saatte şu metin" listesini üretir; `push.ts` her değişiklikte listeyi sunucuya gönderir, sunucu vakti gelince yollar. Yeni liste eskisinin yerine geçer.
+- Sunucuya yalnızca liste ve bildirim adresi gider; kullanıcıya ekranda böyle söylendi, başka veri eklenmez. Sunucu hedefleri bilmez, kural yazılmaz.
+- Su: son kayıttan `waterGap` sonra, 09:00-21:00 arası. Kalan hedefler `goalsAt`'ta tek bildirim, uyku 10:00. Kalori yalnızca hiç kayıt yoksa anılır. Antrenman: saatinden 5 dk önce. Uygulama açılmazsa hedefler 3, antrenmanlar 14 gün sonra susar.
+- Başlama saati haftanın gününe aittir (`reminders.times`), antrenmana değil. Bildirimin açık olması ve cihaz kimliği localStorage'dadır, yedeğe girmez.
+- `server/`: Cloudflare Workers, ücretsiz paket; her cihaz bir Durable Object. İmza anahtarını kendisi üretir, elle anahtar girilmez. Kurulum (hesap ve giriş kullanıcıda): `cd server && npm install && npm run login && npm run deploy`. Çıkan adres `.env` içindeki `VITE_PUSH_URL`'e yazılır; boşsa ekran bunu söyler.
+- iPhone simülatörü web bildirimi alamaz (abonelik boş gelir). Sunucunun gönderimi Mozilla'nın gerçek servisiyle denendi.
+- `npm run e2e` uygulamayı taklit sunucu adresiyle derler; `dist` yayın için kullanılmaz, yayını GitHub derler.
 
 ## Profil ve kişiye göre program
 - `profile` tablosunda tek satır (`me`): yaş (girildiği günle), boy, ekipman, haftalık gün. Kilo ve en fazla tekrarlar `measurements` tablosunda gün gün durur; kimlik `gün:ölçü`, aynı gün ikinci giriş öncekinin yerine geçer.

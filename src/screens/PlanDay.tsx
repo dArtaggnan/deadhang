@@ -4,17 +4,20 @@ import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
 import { Sheet } from '../components/Sheet'
 import { Stepper } from '../components/Stepper'
+import { TimeField } from '../components/TimeField'
 import { useToast } from '../components/Toast'
 import { exerciseName } from '../data/exercises'
 import { TEMPLATES } from '../data/templates'
-import { planUndo, savePlanDay, transferPlanDay } from '../db/db'
+import { planUndo, savePlanDay, saveTime, transferPlanDay } from '../db/db'
 import { WEEKDAYS, type Day } from '../logic/day'
 import {
   copyWorkout, estimateSeconds, formatMinutes, formatRest, isTimed, newBlock, newItem, unitOf,
   type Block, type Workout,
 } from '../logic/workout'
+import { LEAD } from '../logic/reminders'
 import { replace } from '../router'
 import { DaySheet, useWeek, workoutLine } from './Program'
+import { usePush, useReminders } from '../useReminders'
 
 const READY = TEMPLATES.flatMap((t) => t.workouts)
 const KIND_LABEL = { superset: 'Süper set', circuit: 'Devre' } as const
@@ -81,6 +84,8 @@ function Editor({ weekday, workout: stored, week, today, onClear }: {
   const [adding, setAdding] = useState<string | null>(null)
   const [transfer, setTransfer] = useState<'copy' | 'move' | null>(null)
   const toast = useToast()
+  const time = useReminders()?.times[weekday]
+  const push = usePush()
   async function save(change: Partial<Workout>) {
     latest.current = { ...latest.current, ...change }
     setWorkout(latest.current)
@@ -143,6 +148,8 @@ function Editor({ weekday, workout: stored, week, today, onClear }: {
         label="Isınma" value={workout.warmup} step={60} max={600} format={(v) => (v === 0 ? 'Yok' : formatRest(v))}
         onChange={(warmup) => void save({ warmup })}
       />
+      <TimeField label="Başlama saati" note={`${LEAD} dakika önce haber verir`} value={time} onChange={(t) => void saveTime(weekday, t)} />
+      {time && push.status !== 'on' && <p className="note">Bildirimler kapalı. <a href="#/hatirlatmalar">Hatırlatmaları aç</a></p>}
 
       <section className="plan-section">
         <h2>Hareketler</h2>

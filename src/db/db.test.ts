@@ -7,7 +7,7 @@ import { workoutOn } from '../logic/workout'
 import { TEMPLATES } from '../data/templates'
 import {
   activeSession, addEntry, adjustSet, beginSession, changeSession, createGoal, db, dropIfEmpty, planUndo, removeEntry, savePlanDay,
-  addMeasurement, saveProfile, saveWeek, transferPlanDay, updateGoal, type GoalDraft,
+  addMeasurement, saveProfile, saveReminders, saveTime, saveWeek, transferPlanDay, updateGoal, type GoalDraft,
 } from './db'
 
 const draft: GoalDraft = {
@@ -48,6 +48,20 @@ describe('program', () => {
     expect(await nameOn(0, '2026-12-05')).toBeUndefined()
     await undo()
     expect([await nameOn(0, '2026-12-05'), await nameOn(1, '2026-12-05'), await nameOn(2, '2026-12-05')]).toEqual([A.name, undefined, B.name])
+  })
+})
+
+describe('başlama saati', () => {
+  const times = async () => (await db.reminders.get('me'))?.times
+  it('güne aittir; kopyalanan günün saati yoksa kaynağınki alınır, varsa korunur', async () => {
+    await saveWeek({ 0: A, 2: B }, '2026-12-01')
+    await saveTime(0, '18:00')
+    await saveTime(2, '07:30')
+    await transferPlanDay(0, 1, 'copy', '2026-12-05')
+    await transferPlanDay(0, 2, 'copy', '2026-12-05')
+    expect(await times()).toEqual({ 0: '18:00', 1: '18:00', 2: '07:30' })
+    await saveTime(1, null)
+    expect(await times()).toEqual({ 0: '18:00', 2: '07:30' })
   })
 })
 
@@ -117,6 +131,8 @@ describe('yedek', () => {
     await savePlanDay(0, TEMPLATES[1]!.workouts[1]!, '2026-12-01')
     await beginSession(TEMPLATES[3]!.workouts[0]!)
     await saveProfile({ age: 30, ageFrom: '2026-12-01', height: 178, equipment: ['bar'], days: 3 }, { weight: 78.5, sinav: 12 }, '2026-12-01')
+    await saveReminders({ waterGap: 120 })
+    await saveTime(0, '18:30')
     const text = JSON.stringify(await createBackup())
     const extra = await addEntry(id, '2026-12-02', 999)
     await createGoal({ ...draft, name: 'Fazla' }, '2026-12-02')
@@ -124,6 +140,14 @@ describe('yedek', () => {
     expect((await createBackup()).data).toEqual(JSON.parse(text).data)
     await removeEntry(extra)
     expect(await db.entries.count()).toBe(1)
+  })
+  it('hatırlatması olmayan eski yedek açılır; bozuk saat reddedilir', async () => {
+    await saveTime(0, '18:30')
+    const backup = JSON.parse(JSON.stringify(await createBackup()))
+    const { reminders, ...old } = backup.data
+    expect(parseBackup(JSON.stringify({ ...backup, format: 3, data: old })).data.reminders).toEqual([])
+    const broken = { ...backup, data: { ...old, reminders: [{ ...reminders[0], times: { 0: '25:00' } }] } }
+    expect(() => parseBackup(JSON.stringify(broken))).toThrow(/bozuk/)
   })
   it.each([
     ['bozuk metin', 'abc', /okunamadı/],

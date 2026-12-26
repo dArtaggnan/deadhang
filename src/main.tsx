@@ -8,6 +8,7 @@ import './styles/tokens.css'
 import './styles/app.css'
 import './styles/figure.css'
 import { App } from './App'
+import { startPush } from './push'
 import { startRouter } from './router'
 import { keepViewportFull } from './viewport'
 import { applyTheme, readTheme } from './theme'
@@ -15,6 +16,7 @@ import { applyTheme, readTheme } from './theme'
 applyTheme(readTheme())
 startRouter()
 keepViewportFull()
+startPush()
 // Tarayıcı yer açmak için kayıtları silmesin; desteklenmiyorsa sorun değil.
 void navigator.storage?.persist?.()
 

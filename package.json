@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "npm run build && playwright test",
+    "e2e": "VITE_PUSH_URL=https://push.test npm run build && playwright test",
     "frames": "node scripts/frames.mjs",
     "icons": "node scripts/icons.mjs"
   },

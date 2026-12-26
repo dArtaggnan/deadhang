@@ -3,6 +3,7 @@ import type { Day } from '../logic/day'
 import type { Entry, Goal, GoalVersion } from '../logic/goals'
 import { linkByName } from '../logic/presets'
 import type { Measurement, MetricId, Profile } from '../logic/profile'
+import { DEFAULT_REMINDERS, type Reminders } from '../logic/reminders'
 import { endEarly, startSession, type Change, type Session, type SetLog } from '../logic/session'
 import { copyWorkout, workoutOn, type PlanDay, type Workout } from '../logic/workout'
 
@@ -16,6 +17,8 @@ class DeadhangDB extends Dexie {
   /** En çok bir satır: 'me' */
   profile!: Table<Profile, string>
   measurements!: Table<Measurement, string>
+  /** En çok bir satır: 'me' */
+  reminders!: Table<Reminders, string>
 
   constructor() {
     super('deadhang')
@@ -28,6 +31,7 @@ class DeadhangDB extends Dexie {
       .stores({ planDays: 'id, weekday', sessions: 'id, day, status', sets: 'id, day, sessionId, exerciseId' })
       .upgrade((tx) => tx.table<Goal>('goals').toCollection().modify((g) => { linkGoal(g) }))
     this.version(3).stores({ profile: 'id', measurements: 'id, metric' })
+    this.version(4).stores({ reminders: 'id' })
   }
 }
 
@@ -108,6 +112,17 @@ export async function addMeasurement(metric: MetricId, value: number, day: Day):
 export const removeMeasurement = (id: string) => db.measurements.delete(id)
 export const putMeasurement = (m: Measurement) => db.measurements.put(m)
 
+// --- Hatırlatmalar ---
+
+export const saveReminders = (change: Partial<Reminders> | ((r: Reminders) => Partial<Reminders>)) =>
+  db.transaction('rw', db.reminders, async () => {
+    const now = (await db.reminders.get('me')) ?? DEFAULT_REMINDERS
+    await db.reminders.put({ ...now, ...(typeof change === 'function' ? change(now) : change) })
+  })
+/** Haftanın o gününün başlama saati; null saati kaldırır. */
+export const saveTime = (weekday: number, time: string | null) =>
+  saveReminders(({ times: { [weekday]: _, ...rest } }) => ({ times: time ? { ...rest, [weekday]: time } : rest }))
+
 // --- Haftalık program ---
 
 /** Değişiklik bugünden başlar; geçmiş günlerin planı olduğu gibi kalır. */
@@ -123,12 +138,15 @@ export const saveWeek = (week: Record<number, Workout>, today: Day) =>
 
 /** Kopyalar veya taşır. Taşınan günde antrenman varsa iki gün yer değiştirir; hiçbiri silinmez. */
 export const transferPlanDay = (from: number, to: number, mode: 'copy' | 'move', today: Day) =>
-  db.transaction('rw', db.planDays, async () => {
+  db.transaction('rw', db.planDays, db.reminders, async () => {
     const plan = await db.planDays.toArray()
     const [source, target] = [workoutOn(plan, from, today), workoutOn(plan, to, today)]
     if (!source) return
     await savePlanDay(to, mode === 'copy' ? copyWorkout(source) : source, today)
     if (mode === 'move') await savePlanDay(from, target, today)
+    // Başlama saati güne aittir; gidilen günün saati yoksa bu günün saati alınır
+    const times = (await db.reminders.get('me'))?.times
+    if (times?.[from] && !times[to]) await saveTime(to, times[from])
   })
 
 /** Geri alma için: programın o anki hâline döndüren işlev verir. */

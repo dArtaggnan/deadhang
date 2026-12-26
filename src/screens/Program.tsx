@@ -9,6 +9,7 @@ import { db, planUndo, savePlanDay, saveWeek } from '../db/db'
 import { WEEKDAYS, WEEKDAYS_SHORT, weekdayOf, type Day } from '../logic/day'
 import { estimateSeconds, exerciseCount, formatMinutes, workoutOn, copyWorkout, type Workout } from '../logic/workout'
 import { returnTo } from '../router'
+import { useReminders } from '../useReminders'
 
 export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
 export const workoutLine = (w: Workout) =>
@@ -23,6 +24,7 @@ export const useWeek = (today: Day) =>
 
 export function Program({ today }: { today: Day }) {
   const week = useWeek(today)
+  const times = useReminders()?.times
   const empty = week?.every((w) => !w)
   return (
     <Page title="Program">
@@ -35,7 +37,7 @@ export function Program({ today }: { today: Day }) {
                   <span className="week-day">{WEEKDAYS_SHORT[d]}</span>
                   <span>
                     {w ? <b>{w.name}</b> : <span className="note">Dinlenme</span>}
-                    {w && <small>{workoutLine(w)}</small>}
+                    {w && <small>{times?.[d] && `${times[d]}, `}{workoutLine(w)}</small>}
                   </span>
                   <Icon name="next" />
                 </a>

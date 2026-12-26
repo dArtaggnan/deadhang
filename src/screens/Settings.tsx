@@ -4,6 +4,8 @@ import { useToast } from '../components/Toast'
 import { createBackup, parseBackup, restoreBackup, type Backup } from '../db/backup'
 import type { Day } from '../logic/day'
 import { formatNumber } from '../logic/number'
+import { usePush } from '../useReminders'
+import { Icon } from '../components/Icon'
 import { isInstalled } from '../viewport'
 import { readTheme, saveTheme, type Theme } from '../theme'
 
@@ -16,6 +18,7 @@ export function Settings({ today }: { today: Day }) {
   const [error, setError] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const toast = useToast()
+  const push = usePush()
 
   async function exportData() {
     setError('')
@@ -73,6 +76,15 @@ export function Settings({ today }: { today: Day }) {
           ))}
         </div>
       </section>
+
+      <ul className="link-list settings-link">
+        <li>
+          <a href="#/hatirlatmalar">
+            <span><b>Hatırlatmalar</b><small>{push.status === 'on' ? 'Bildirimler açık' : 'Bildirimler kapalı'}</small></span>
+            <Icon name="next" />
+          </a>
+        </li>
+      </ul>
 
       <section className="settings">
         <h2>Yedek</h2>
