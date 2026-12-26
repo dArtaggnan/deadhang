@@ -1,0 +1,126 @@
+import { readFile } from 'node:fs/promises'
+import { expect, test } from '@playwright/test'
+import { addGoal } from './helpers'
+
+test('ilk açılış, hedef ekleme, hızlı ekleme, geri alma, yenileme', async ({ page }) => {
+  await page.goto('')
+  await expect(page.getByRole('heading', { name: 'İlk hedefini ekle' })).toBeVisible()
+  await addGoal(page, 'Su')
+  const row = page.getByRole('listitem').filter({ hasText: 'Su' })
+  await row.getByRole('button', { name: 'Su +250 ml' }).click()
+  await row.getByRole('button', { name: 'Su +500 ml' }).click()
+  await expect(row).toContainText('750 / 2.000 ml')
+  await page.getByRole('button', { name: 'Geri al' }).click()
+  await expect(row).toContainText('250 / 2.000 ml')
+  await page.reload()
+  await expect(row).toContainText('250 / 2.000 ml')
+})
+
+test('başka miktar, geçersiz giriş, kayıt silme ve geri alma', async ({ page }) => {
+  await addGoal(page, 'Uyku')
+  const row = page.getByRole('listitem').filter({ hasText: 'Uyku' })
+  await row.getByRole('button', { name: 'Uyku için başka miktar' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Uyku' })
+  await sheet.getByLabel('Miktar').fill('abc')
+  await sheet.getByRole('button', { name: 'Ekle' }).click()
+  await expect(sheet.getByText('Sıfırdan büyük bir sayı yaz.')).toBeVisible()
+  await sheet.getByLabel('Miktar').fill('7,5')
+  await sheet.getByRole('button', { name: 'Ekle' }).click()
+  await expect(row).toContainText('7,5 / 8 saat')
+  await row.getByRole('button', { name: 'Uyku kayıtlarını aç' }).click()
+  await sheet.getByRole('button', { name: /kaydını sil/ }).click()
+  await expect(sheet).toContainText('Bugün 0 / 8 saat')
+  await sheet.getByRole('button', { name: 'Kapat' }).click()
+  await page.getByRole('button', { name: 'Geri al' }).click()
+  await expect(row).toContainText('7,5 / 8 saat')
+})
+
+test('kalori hedefi boş gelir ve sayı ister', async ({ page }) => {
+  await page.goto('#/hedefler/yeni/calories')
+  await expect(page.getByLabel('Günlük hedef')).toHaveValue('')
+  await page.getByRole('button', { name: 'Kaydet' }).click()
+  await expect(page.getByText('Sıfırdan büyük bir sayı yaz.')).toBeVisible()
+})
+
+test('kendi hedefim: ad, birim, gün seçimi, miktarlar, düzenleme ve kaldırma', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-26T10:00:00+03:00') }) // Cumartesi
+  await page.goto('#/hedefler/yeni/custom')
+  await page.getByLabel('Ad').fill('Kitap')
+  await page.getByLabel('Birim').fill('sayfa')
+  await page.getByLabel('Günlük hedef').fill('20')
+  await page.getByLabel('1. buton miktarı').fill('5')
+  await page.getByRole('button', { name: 'Kaydet' }).click()
+  await page.getByRole('button', { name: 'Kitap +5 sayfa' }).click()
+
+  // Cumartesiyi çıkar: bugün listeden düşer
+  await page.getByRole('link', { name: 'Düzenle' }).click()
+  await page.getByRole('link', { name: /Kitap/ }).click()
+  await page.getByRole('button', { name: 'Cumartesi' }).click()
+  await page.getByRole('button', { name: 'Kaydet' }).click()
+  await expect(page.getByText('Bugün için planlı hedef yok')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Hedefleri gör' }).click()
+  await page.getByRole('link', { name: /Kitap/ }).click()
+  await page.getByRole('button', { name: 'Hedefi kaldır' }).click()
+  await expect(page.getByText('Henüz hedefin yok.')).toBeVisible()
+  await page.getByRole('button', { name: 'Geri al' }).click()
+  await expect(page.getByRole('link', { name: /Kitap/ })).toBeVisible()
+})
+
+test('gece yarısı geçince yeni gün boş başlar', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-26T23:58:00+03:00') })
+  await addGoal(page, 'Su')
+  await page.getByRole('button', { name: 'Su +250 ml' }).click()
+  await expect(page.getByRole('listitem')).toContainText('250 / 2.000')
+  await page.clock.fastForward('05:00')
+  await expect(page.getByRole('heading', { name: 'Pazar', exact: true })).toBeVisible()
+  await expect(page.getByRole('listitem')).toContainText('0 / 2.000')
+})
+
+test('yedek dışa aktarılır, onayla geri yüklenir; bozuk dosya veriyi bozmaz', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined }))
+  await addGoal(page, 'Su')
+  await page.getByRole('button', { name: 'Su +250 ml' }).click()
+  await page.getByRole('link', { name: 'Ayarlar' }).click()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Yedeği dışa aktar' }).click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(/^deadhang-\d{4}-\d\d-\d\d\.json$/)
+  const buffer = await readFile(await download.path())
+
+  await addGoal(page, 'Şınav')
+  await page.goto('#/ayarlar')
+  const input = page.locator('input[type=file]')
+  await input.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
+  await expect(page.getByRole('alert')).toContainText('Deadhang yedeği değil')
+  await input.setInputFiles({ name: 'y.json', mimeType: 'application/json', buffer })
+  await expect(page.getByRole('alertdialog')).toContainText('1 hedef ve 1 kayıt')
+  await page.getByRole('button', { name: 'Verimin yerine koy' }).click()
+  await expect(page.getByText('Yedek yüklendi')).toBeVisible()
+  await page.goto('#/')
+  await expect(page.getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('listitem')).toContainText('250 / 2.000 ml')
+})
+
+test('dokunma alanları en az 48 px, yatay taşma yok', async ({ page }) => {
+  await addGoal(page, 'Su')
+  await addGoal(page, 'Yürüyüş (adım)')
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 700 })
+    for (const route of ['#/', '#/hedefler', '#/hedefler/yeni', '#/hedefler/yeni/water', '#/ayarlar']) {
+      await page.goto(route)
+      await page.waitForTimeout(100)
+      const problems = await page.evaluate(() => {
+        const out: string[] = []
+        if (document.documentElement.scrollWidth > innerWidth) out.push('yatay taşma')
+        for (const el of document.querySelectorAll('main button, main a')) {
+          const r = el.getBoundingClientRect()
+          if (r.height < 47.5) out.push(`${el.textContent}: ${r.height}`)
+        }
+        return out
+      })
+      expect(problems, `${route} ${width}px`).toEqual([])
+    }
+  }
+})
