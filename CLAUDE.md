@@ -53,3 +53,4 @@ Sekmeler ancak ekranları hazır olunca görünür.
 ## Tuzaklar
 - `useEffect(() => window.scrollTo(...))` yazma: Chromium'da Promise döner, React onu temizleme işlevi sanıp çöker. Gövdeyi süslü parantezle yaz.
 - Akış testleri hem WebKit (iPhone) hem Chromium'da çalışmalı; hatalar motora göre değişiyor.
+- iOS klavyesi sayfayı küçültmez, üstünü örter. Alttaki pencereler `visualViewport` ile klavyenin üstüne taşınır (`EntrySheet`).

@@ -31,6 +31,23 @@ export function EntrySheet({ progress, entries, typing, onAdd, onClose }: {
     else dialog.focus()
   }, [typing])
 
+  // iOS klavyesi sayfayı küçültmez, üstünü örter; pencere klavyenin üstünde kalan alana oturtulur.
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const place = () => {
+      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+      ref.current?.style.setProperty('--keyboard', `${covered}px`)
+    }
+    place()
+    viewport.addEventListener('resize', place)
+    viewport.addEventListener('scroll', place)
+    return () => {
+      viewport.removeEventListener('resize', place)
+      viewport.removeEventListener('scroll', place)
+    }
+  }, [])
+
   function submit(event: FormEvent) {
     event.preventDefault()
     const amount = parseNumber(text)

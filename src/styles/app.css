@@ -80,7 +80,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.1; te
 /* Alt pencere */
 .sheet {
   border: 0; padding: 0; color: var(--ink); background: var(--surface);
-  width: 100%; max-width: 560px; max-height: 88dvh; margin: auto auto 0; overflow-y: auto;
+  width: 100%; max-width: 560px; max-height: calc(88dvh - var(--keyboard, 0px)); margin: auto auto var(--keyboard, 0px); overflow-y: auto;
   border-radius: 12px 12px 0 0;
 }
 .sheet:focus { outline: none; }
