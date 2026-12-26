@@ -44,6 +44,7 @@
 }
 .stage { background: var(--stage); border-radius: var(--radius); overflow: hidden; }
 .figure { display: block; width: 100%; height: auto; }
+.stage > .figure { overflow: visible; }
 .figure path { stroke: none; }
 .figure .skin { fill: var(--fig-skin); }
 .figure .belly { fill: var(--fig-belly); }

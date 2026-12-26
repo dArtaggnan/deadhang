@@ -56,4 +56,8 @@ export const FRAMES: Record<string, readonly [number, number, number, number]> =
   'bear-crawl': [-75.01, -110.12, 179.21, 134.41],
   'kol-cevirme': [-151.07, -195.04, 305.2, 228.9],
   'bilek-isinmasi': [-78.58, -112.5, 181.86, 136.4],
+  'kedi-deve': [-78.77, -110.44, 172.69, 129.52],
+  'kalca-acma': [-95.49, -144.4, 211.2, 158.4],
+  'hamstring-esnetme': [-28.93, -104.92, 158.56, 118.92],
+  'gogus-omuz-esnetme': [-149.37, -190.27, 272.36, 204.27],
 }

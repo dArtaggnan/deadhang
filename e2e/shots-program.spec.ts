@@ -27,6 +27,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.goto('#/hedefler/yeni/pushup')
     await page.getByText('Antrenmandan sayılacak').waitFor()
     await shot('hedef')
+    await useTemplate(page, 'Ekipmansız')
     await page.goto('#/')
     await page.getByRole('button', { name: 'Başlat' }).waitFor()
     await shot('bugun')
@@ -34,7 +35,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByText('Isınma', { exact: true }).waitFor()
     await shot('isinma')
     await tap('Isınmayı atla')
-    await page.getByText('Set 1/4').waitFor()
+    await page.getByText('Set 1/3').waitFor()
     await shot('set')
     await tap('Seti bitir')
     await page.getByText('Dinlen', { exact: true }).waitFor()
@@ -43,8 +44,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Oturumdan çık' }).click()
     await shot('cikis')
     await page.getByRole('button', { name: 'Kapat' }).click()
-    for (let i = 0; i < 7; i++) { await tap('Dinlenmeyi atla'); await tap('Seti bitir') }
-    await tap('Dinlenmeyi atla')
+    for (let i = 0; i < 12; i++) { await tap('Dinlenmeyi atla'); await tap('Seti bitir') }
     await tap('Başlat')
     await page.clock.runFor(8000)
     await shot('plank')

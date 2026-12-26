@@ -20,6 +20,7 @@ const legLengths = ({ hip, knee, ankle, deep }: Leg) => {
 }
 /** İzleyene doğru hareket de harekettir */
 const depth = (b: Body, part: string) => (part === 'elbow' ? b.near.arm.deep?.z[1] : part === 'hand' ? b.near.arm.deep?.z[2] : 0) ?? 0
+const back = (b: Body) => spinePoint(b.hip, b.torso, b.spine, 25, 0)
 const sides = (b: Body) => [b.near, b.far]
 
 describe.each(EXERCISES.map((e) => [e.name, e.motion] as const))('%s', (_name, m) => {
@@ -114,7 +115,9 @@ describe.each(EXERCISES.map((e) => [e.name, e.motion] as const))('%s', (_name, m
     const speed = samples.map(({ body }, i) => {
       const next = samples[(i + 1) % samples.length]!.body
       return Math.max(...(['hip', 'hand', 'elbow', 'ball', 'farHand', 'farBall'] as const)
-        .map((part) => Math.hypot(dist(partOf(body, part), partOf(next, part)), depth(body, part) - depth(next, part))))
+        .map((part) => Math.hypot(dist(partOf(body, part), partOf(next, part)), depth(body, part) - depth(next, part))),
+        // Yalnızca omurganın kıvrıldığı hareket (kedi-deve): sırtın ortası
+        body.view === 'side' ? dist(back(body), back(next)) : 0)
     })
     // Turun son karesi 1/60 saniyeden kısa olabilir
     speed[speed.length - 1]! /= durationOf(m) * FPS - (speed.length - 1)

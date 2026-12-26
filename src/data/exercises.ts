@@ -697,6 +697,54 @@ export const EXERCISES: Exercise[] = [
     mistakes: ['Acıya rağmen zorlamak', 'Avuç içini yerden kaldırmak'],
     easier: null, harder: 'bear-crawl', motion: MOTIONS['bilek-isinmasi'],
   },
+  {
+    id: 'kedi-deve', name: 'Kedi-deve', nameEn: 'Cat-cow', category: 'mobility', difficulty: 1, equipment: 'none', measure: 'reps',
+    primary: ['lowerBack', 'abs'], secondary: ['traps'],
+    steps: [
+      'Emekleme duruşuna geç; ellerin omuzlarının, dizlerin kalçanın altında olsun.',
+      'Nefes verirken karnını içeri çek, sırtını tavana doğru yuvarla.',
+      'Nefes alırken belini yavaşça aşağı bırak, göğsünü öne aç.',
+      'Başın sırtını izlesin; kollarını düz tut.',
+    ],
+    mistakes: ['Hareketi yalnızca boyunla yapmak', 'Acele edip nefesi tutmak'],
+    easier: null, harder: 'bird-dog', motion: MOTIONS['kedi-deve'],
+  },
+  {
+    id: 'kalca-acma', name: 'Kalça açma', nameEn: 'Kneeling hip flexor stretch', category: 'mobility', difficulty: 1, equipment: 'none', measure: 'seconds',
+    primary: ['hipFlexor'], secondary: ['quads'],
+    steps: [
+      'Bir dizini yere koy, öbür ayağını öne bas.',
+      'Gövdeni dik tut, arkadaki kalçanı sık.',
+      'Kalçanı arkadaki uyluğunun önünde gerilme hissedene kadar öne kaydır.',
+      'Sakin nefes alarak kal; sürenin yarısında bacak değiştir.',
+    ],
+    mistakes: ['Belini çukurlaştırarak öne eğilmek', 'Ön topuğu yerden kaldırmak'],
+    easier: null, harder: 'lunge', motion: MOTIONS['kalca-acma'],
+  },
+  {
+    id: 'hamstring-esnetme', name: 'Hamstring esnetme', nameEn: 'Seated forward fold', category: 'mobility', difficulty: 1, equipment: 'none', measure: 'seconds',
+    primary: ['hamstrings'], secondary: ['calves', 'lowerBack'],
+    steps: [
+      'Yere otur, bacaklarını öne uzat; ayak uçların yukarı baksın.',
+      'Kalçandan eğilerek ellerini ayaklarına doğru kaydır.',
+      'Arka bacağında hafif gerilme hissettiğin yerde dur.',
+      'Zorlamadan, sakin nefes alarak kal.',
+    ],
+    mistakes: ['Yaylanarak zorlamak', 'Dizleri yere kilitleyip acıya girmek'],
+    easier: null, harder: 'pike-sinav', motion: MOTIONS['hamstring-esnetme'],
+  },
+  {
+    id: 'gogus-omuz-esnetme', name: 'Göğüs ve omuz esnetme', nameEn: 'Standing chest stretch', category: 'mobility', difficulty: 1, equipment: 'none', measure: 'seconds',
+    primary: ['chest', 'frontDelt'], secondary: ['biceps'],
+    steps: [
+      'Ayakta dik dur, ellerini arkanda kenetle.',
+      'Omuzlarını geriye ve aşağı al, göğsünü aç.',
+      'Kollarını düz tutarak yavaşça geriye kaldır.',
+      'Göğsünün önünde gerilme hissedince dur, sakin nefes al.',
+    ],
+    mistakes: ['Kolları kaldırmak için öne eğilmek', 'Omuzları kulaklara çekmek'],
+    easier: null, harder: 'bench-dip', motion: MOTIONS['gogus-omuz-esnetme'],
+  },
 ]
 
 export const exerciseById = (id: string) => EXERCISES.find((e) => e.id === id)

@@ -379,3 +379,31 @@ const rock = (name, t, arm) => {
   key(name, { lying: true, x: hip.x, y: -hip.y, base: { torso: deg(Math.atan2(s.x - hip.x, hip.y - s.y)), neck: -10, hip: 0, knee: 0, ankle: 0 }, hand: [90, 90], to: [['hand', h.x, h.y], ['farHand', h.x + 4, h.y], ['ankle', -43, -8.5], ['farAnkle', -39, -8.5]], foot: [-54, -54] })
 }
 rock('wrist-0', -17, 56.6); rock('wrist-1', -1, 56.2); rock('wrist-2', 13, 55.4); rock('wrist-3', -2, 56.2)
+
+console.log('--- 6. grup ---')
+/** Kedi-deve: diz, kalça, omuz ve el yerinde; yalnızca omurga kıvrılır. chord: kalçadan omuza doğrunun eğimi */
+const cat = (name, spine, neck, chord = 78) =>
+  solve(name, { lying: true, hip: { x: 0, y: -49.9 }, base: { torso: chord - spine / 2, spine, neck, hip: chord - spine / 2, knee: 90, ankle: -60 }, hand: 90, targets: [['hand', 50, -4], ['farHand', 54, -4]] })
+cat('kedi', 54, 24)
+cat('orta', 10, -2)
+cat('deve', -34, -22, 78)
+
+/** Kalça açma: yakın diz ve uzak ayak yerde, kalça öne kayar; eller öndeki uyluğun üstünde */
+const opener = (name, x, base) => {
+  const hip = { x, y: -5.9 - Math.sqrt(44 ** 2 - x ** 2) }
+  const thigh = -deg(Math.asin(x / 44))
+  const ankle = { x: 63, y: -8 }
+  const k = meet(hip, 44, ankle, 43)
+  const h = { x: hip.x + (k.x - hip.x) * 0.62, y: hip.y + (k.y - hip.y) * 0.62 - 7.5 }
+  solve(name, { lying: true, hip, base: { ...base, hip: base.torso + thigh, knee: 90 + thigh, ankle: -50 }, hand: 95, farFoot: 90, targets: [['farBall', 76, 0], ['hand', h.x, h.y], ['farHand', h.x + 4, h.y]] })
+}
+opener('kalça-0', 0, { torso: 6, spine: 3, neck: -2 })
+opener('kalça-1', 11, { torso: 4, spine: 0, neck: -2 })
+opener('kalça-2', 22, { torso: 2, spine: -5, neck: -2 })
+
+/** Oturarak öne uzanma: bacaklar düz, eller dizden ayak bileğine kayar */
+const fold = (name, torso, spine, neck, x, y) =>
+  solve(name, { lying: true, hip: { x: 0, y: -11 }, base: { torso, spine, neck, hip: torso + 87, ankle: -8 }, hand: 95, targets: [['hand', x, y], ['farHand', x + 4, y]] })
+fold('uzan-0', 6, 6, -2, 46, -21)
+fold('uzan-1', 24, 18, 2, 69, -20)
+fold('uzan-2', 42, 30, 8, 88, -18)

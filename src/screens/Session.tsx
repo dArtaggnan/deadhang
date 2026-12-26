@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheet'
 import { Stepper } from '../components/Stepper'
 import { exerciseById, exerciseName } from '../data/exercises'
+import { WARMUP_MOVES } from '../data/templates'
 import { activeSession, adjustSet, changeSession, db, stopSession } from '../db/db'
 import {
   beginTimed, currentStep, extendRest, finishSet, logId, pause, remainingMs, resume, settle, skip, stepsOf,
@@ -141,17 +142,19 @@ function Running({ session }: { session: Session }) {
         </main>
       ) : (
         <main className="session-body">
-          <div className="session-rest">
+          {step.type === 'warmup' && <Move id={warmupMove(step.seconds, left!)} />}
+          <div className={step.type === 'warmup' ? 'session-warmup' : 'session-rest'}>
             <h2>{step.type === 'warmup' ? 'Isınma' : 'Dinlen'}</h2>
             <p className="countdown" role="timer" data-paused={paused || undefined}>
               <b className={left! <= 3000 ? 'ending' : undefined}>{formatClock(Math.ceil(left! / 1000))}</b>
             </p>
             {step.type === 'warmup' && (
-              <p className="note">Omuz, bilek, kalça ve dizlerini çevir; yerinde hafif tempoyla hareketlen.</p>
+              <p className="note">{exerciseName(warmupMove(step.seconds, left!))}: yavaşça, zorlamadan.</p>
             )}
             {previous && <Adjust id={previous} />}
           </div>
-          {next && (
+          {step.type === 'warmup' && <Next step={next} />}
+          {step.type === 'rest' && next && (
             <div className="next-card">
               <Move id={next.exerciseId} />
               <div>
@@ -187,6 +190,12 @@ function Running({ session }: { session: Session }) {
       )}
     </div>
   )
+}
+
+/** Isınma süresi hareketler arasında eşit bölünür */
+function warmupMove(seconds: number, left: number) {
+  const part = Math.floor((1 - left / (seconds * 1000)) * WARMUP_MOVES.length)
+  return WARMUP_MOVES[Math.min(WARMUP_MOVES.length - 1, Math.max(0, part))]!
 }
 
 function Move({ id }: { id: string }) {

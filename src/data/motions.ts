@@ -713,6 +713,54 @@ export const MOTIONS = {
       { pose: pose({ torso: 78.1, neck: -10, shoulder: 69.6, elbow: 19.2, wrist: 79.2, hip: 80, knee: 95.4, ankle: -50.5 }), move: 0.62 },
     ],
   },
+  // --- 6. grup ---
+  // Eller ve dizler yerde: sırt sırayla yukarı kamburlaşır, aşağı çukurlaşır; baş omurgayı izler.
+  'kedi-deve': {
+    view: 'side', ground: true, lying: true, hand: 'flat', peak: 0,
+    root: { part: 'knee', at: { x: 0, y: -5.9 } },
+    contacts: [{ part: 'hand', at: 0 }, { part: 'farHand', at: 0 }, { part: 'ankle', at: 0 }, { part: 'farAnkle', at: 0 }],
+    frames: [
+      { pose: pose({ torso: 51, spine: 54, neck: 24, shoulder: 97.7, elbow: 21.6, wrist: 75.7, hip: 51, knee: 90, ankle: -60 }), hold: 0.15, move: 0.8 },
+      { pose: pose({ torso: 73, spine: 10, neck: -2, shoulder: 75.6, elbow: 18.1, wrist: 79.3, hip: 73, knee: 90, ankle: -60 }), move: 0.8 },
+      { pose: pose({ torso: 95, spine: -34, neck: -22, shoulder: 53.6, elbow: 19.6, wrist: 77.8, hip: 95, knee: 90, ankle: -60 }), hold: 0.15, move: 0.8 },
+      { pose: pose({ torso: 73, spine: 10, neck: -2, shoulder: 75.6, elbow: 18.1, wrist: 79.3, hip: 73, knee: 90, ankle: -60 }), move: 0.8 },
+    ],
+  },
+  // Arka diz ve ön ayak yerde: kalça yavaşça öne kayar, gövde dik kalır.
+  'kalca-acma': {
+    view: 'side', ground: true, lying: true, hand: 'relaxed', peak: 2,
+    root: { part: 'knee', at: { x: 0, y: -5.9 } },
+    contacts: [{ part: 'ankle', at: 0 }, { part: 'farBall', at: 0 }],
+    frames: [
+      { pose: pose({ torso: 6, spine: 3, neck: -2, shoulder: 4.7, elbow: 62.5, wrist: 36.9, hip: 6, knee: 90, ankle: -50, far: { hip: 93.9, knee: 67.4, ankle: -20.5 } }), hold: 0.12, move: 0.75 },
+      { pose: pose({ torso: 4, neck: -2, shoulder: 2.6, elbow: 66.7, wrist: 29.8, hip: -10.5, knee: 75.5, ankle: -50, far: { hip: 97, knee: 87.6, ankle: -5.4 } }), move: 0.75 },
+      { pose: pose({ torso: 2, spine: -5, neck: -2, shoulder: 0.2, elbow: 69.1, wrist: 22.8, hip: -28, knee: 60, ankle: -50, far: { hip: 100.5, knee: 107.2, ankle: 8.7 } }), hold: 0.15, move: 0.8 },
+      { pose: pose({ torso: 4, neck: -2, shoulder: 2.6, elbow: 66.7, wrist: 29.8, hip: -10.5, knee: 75.5, ankle: -50, far: { hip: 97, knee: 87.6, ankle: -5.4 } }), move: 0.85 },
+    ],
+  },
+  // Oturarak öne uzanma: bacaklar düz, gövde kalçadan eğilir, eller ayak bileğine kayar.
+  'hamstring-esnetme': {
+    view: 'side', ground: true, lying: true, hand: 'relaxed', peak: 2,
+    root: { part: 'hip', at: { x: 0, y: -11 } },
+    frames: [
+      { pose: pose({ torso: 6, spine: 6, neck: -2, shoulder: 41.1, elbow: 31.7, wrist: 34.2, hip: 93, ankle: -8 }), hold: 0.12, move: 0.8 },
+      { pose: pose({ torso: 24, spine: 18, neck: 2, shoulder: 74, elbow: 42.3, wrist: 20.7, hip: 111, ankle: -8 }), move: 0.75 },
+      { pose: pose({ torso: 42, spine: 30, neck: 8, shoulder: 113, elbow: 54.8, wrist: -0.8, hip: 129, ankle: -8 }), hold: 0.15, move: 0.85 },
+      { pose: pose({ torso: 24, spine: 18, neck: 2, shoulder: 74, elbow: 42.3, wrist: 20.7, hip: 111, ankle: -8 }), move: 0.9 },
+    ],
+  },
+  // Eller arkada kenetli: kollar geriye ve yukarı kalkar, göğüs açılır.
+  'gogus-omuz-esnetme': {
+    view: 'side', ground: true, hand: 'fist', peak: 2,
+    root: { part: 'ball', at: { x: 13, y: 0 } },
+    contacts: [{ part: 'farBall', at: 0 }],
+    frames: [
+      { pose: pose({ torso: 1, spine: 2, shoulder: -19, elbow: 14, hip: 1 }), hold: 0.12, move: 0.65 },
+      { pose: pose({ torso: 1, spine: -4, neck: -2, shoulder: -40, elbow: 8, hip: 1 }), move: 0.65 },
+      { pose: pose({ torso: 2, spine: -10, neck: -4, shoulder: -62, elbow: 3, hip: 2 }), hold: 0.15, move: 0.75 },
+      { pose: pose({ torso: 1, spine: -4, neck: -2, shoulder: -40, elbow: 8, hip: 1 }), move: 0.8 },
+    ],
+  },
 } satisfies Record<string, Motion>
 
 export type MotionId = keyof typeof MOTIONS

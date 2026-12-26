@@ -314,7 +314,8 @@ dd { margin: 0; font-weight: 600; }
 .session-next b { font-weight: 600; color: var(--ink); }
 .session .stepper { padding: 8px 0; border-block: 1px solid var(--line); }
 .session-rest { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
-.session-rest h2 { font-size: 30px; }
+.session-warmup { display: flex; flex-direction: column; gap: 10px; }
+.session-rest h2, .session-warmup h2 { font-size: 30px; }
 .countdown b { font: 600 clamp(96px, 34vw, 150px)/0.85 var(--display); font-variant-numeric: tabular-nums; }
 .countdown[data-paused] { opacity: 0.45; }
 .next-card { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 14px; background: var(--surface); border-radius: var(--radius); }
@@ -384,3 +385,24 @@ dd { margin: 0; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Hatırlatmalar */
+.settings-link { margin-bottom: 36px; }
+.switch-group { background: var(--surface); border-radius: var(--radius); }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 64px; padding: 11px 14px; text-align: left; }
+.switch b { font-weight: 600; }
+.switch small, .time-field small { display: block; font-size: 15px; color: var(--muted); font-weight: 400; }
+.switch i { flex: none; width: 52px; height: 32px; padding: 3px; border-radius: 16px; background: var(--field-line); }
+.switch i::before { content: ''; display: block; width: 26px; height: 26px; border-radius: 50%; background: var(--surface); transition: transform 0.15s; }
+.switch[aria-checked='true'] i { background: var(--ink); }
+.switch[aria-checked='true'] i::before { transform: translateX(20px); }
+.switch-group > :not(.switch) { border-top: 1px solid var(--line); padding: 8px 14px; margin: 0; }
+.time-field { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 66px; }
+.time-field > span:first-child { font-weight: 600; min-width: 0; }
+.time { flex: none; position: relative; }
+.time input { -webkit-appearance: none; appearance: none; width: 142px; min-height: 50px; padding: 0 10px; text-align: center; font-variant-numeric: tabular-nums; }
+.time input::-webkit-date-and-time-value { text-align: center; }
+.time input::-webkit-calendar-picker-indicator { margin-left: 0; }
+.time.none:not(:focus-within) input { color: transparent; }
+.time.none:not(:focus-within)::after { content: 'Seç'; position: absolute; inset: 0; display: grid; place-items: center; font-weight: 600; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .switch i::before { transition: none; } }

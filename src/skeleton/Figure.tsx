@@ -157,7 +157,7 @@ export function Figure({ motion, primary, secondary = [], label, speed = 1, play
 
   return (
     <svg ref={svg} className="figure" viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label={label}>
-      {motion.ground && <rect className="prop-floor" x={box.x} y={floorTop(motion)} width={box.w} height={box.y + box.h - floorTop(motion)} />}
+      {motion.ground && <rect className="prop-floor" x={box.x - BEYOND} y={floorTop(motion)} width={box.w + 2 * BEYOND} height={box.y + box.h - floorTop(motion) + BEYOND} />}
       {props.back.map((r, i) => <rect key={i} {...r} />)}
       {groups.map((g) => (
         <Fragment key={g.id}>
@@ -176,6 +176,8 @@ export function Figure({ motion, primary, secondary = [], label, speed = 1, play
 }
 
 /** Çaprazdan bakınca zeminin arka kenarı ayakların gerisinde kalır */
+/** Zemin çerçevenin dışına taşar; figürden geniş alanda (ısınma) yarıda kesilmez, fazlasını `.stage` gizler */
+const BEYOND = 600
 const floorTop = (m: Motion) => (m.view === 'front' || m.view === 'sit' || m.view === 'quarter' ? -22 : 0)
 
 const edgeOf = (g: Group) => g.shapes.filter((s) => !s.merge && (s.tone === 'skin' || s.tone === 'short' || s.tone === 'shoe')).map((s) => s.d).join('')

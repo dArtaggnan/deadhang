@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { TEMPLATES } from '../data/templates'
+import { exerciseById } from '../data/exercises'
+import { TEMPLATES, WARMUP_MOVES } from '../data/templates'
 import { progressOn, type Entry, type Goal, type GoalVersion } from './goals'
 import {
   beginTimed, currentStep, endEarly, extendRest, finishSet, newRecords, pause, remainingMs, resume, settle, skip,
@@ -44,8 +45,12 @@ describe('şablonlar', () => {
     expect(Math.round(estimateSeconds(find('kisa').workouts[0]!) / 60)).toBe(10)
     expect(Object.keys(find('tum-vucut').days!)).toHaveLength(3)
     expect(Object.keys(find('ust-alt').days!)).toHaveLength(4)
-    const equipment = find('ekipmansiz').workouts.flatMap((w) => w.blocks.flatMap((b) => b.items.map((i) => i.exerciseId)))
-    expect(equipment).not.toContain('barfiks')
+    // Yazılan ekipman, hareketlerin gerçekten gerektirdiğiyle uyuşur
+    const equipment = (id: string) => new Set(find(id).workouts.flatMap((w) => w.blocks.flatMap((x) => x.items.map((i) => exerciseById(i.exerciseId)!.equipment))))
+    expect([...equipment('ekipmansiz')]).toEqual(['none'])
+    expect([...equipment('kisa')]).toEqual(['none'])
+    for (const id of ['tum-vucut', 'ust-alt']) expect([...equipment(id)].sort()).toEqual(['bar', 'none'])
+    for (const id of WARMUP_MOVES) expect(exerciseById(id)?.category).toBe('mobility')
   })
 })
 

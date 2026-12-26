@@ -7,7 +7,7 @@ const block = (page: Page, name: string) => page.locator('.plan-editor .pick but
 test('hazır program uygulanır, geri alınır, tek antrenman seçilen güne eklenir', async ({ page }) => {
   await useTemplate(page, 'Üst / alt vücut')
   await expect(day(page, 'Pazartesi')).toContainText('Üst vücut')
-  await expect(day(page, 'Pazartesi')).toContainText(/3 hareket, yaklaşık \d+ dk/)
+  await expect(day(page, 'Pazartesi')).toContainText(/5 hareket, yaklaşık \d+ dk/)
   await expect(day(page, 'Çarşamba')).toContainText('Dinlenme')
   await page.getByRole('button', { name: 'Geri al' }).click()
   await expect(day(page, 'Pazartesi')).toContainText('Dinlenme')
