@@ -1,5 +1,5 @@
 import type { HandKind } from './hands'
-import { BONE, buildBody, buildFront, buildStand, FAR, FAR_LYING, lerp, mirrorBody, partOf, reach, sub, type Body, type Grips, type JointKey, type Part, type Pose, type Stance, type Vec, type View } from './rig'
+import { BONE, buildBody, buildFront, buildSit, buildStand, buildTilt, FAR, FAR_LYING, lerp, mirrorBody, partOf, reach, sub, type Body, type Grips, type JointKey, type Part, type Pose, type Stance, type Vec, type View } from './rig'
 
 export interface Frame {
   pose: Pose
@@ -53,6 +53,8 @@ export interface Motion {
   jump?: { up: number; down: number }
   /** Gövde yatay: uzak uzuvlar yukarı kaydırılmaz */
   lying?: boolean
+  /** Sırayla iki yana çalışır: bir turda iki tekrar vardır */
+  twoSided?: boolean
   /** Sabit duruş: karelerin arası yalnızca nefes */
   still?: boolean
 }
@@ -78,7 +80,7 @@ const BLEND = 0.34
 
 interface Channel { values: number[]; slopes: number[]; lag: number }
 type ChannelKey =
-  | 'torso' | 'spine' | 'head' | 'clavicle' | 'sway' | 'flare' | 'farFlare' | 'shift' | 'drop' | 'depth'
+  | 'torso' | 'spine' | 'head' | 'clavicle' | 'sway' | 'flare' | 'farFlare' | 'shift' | 'drop' | 'depth' | 'twist'
   | 'shoulder' | 'elbow' | 'hand' | 'hip' | 'knee' | 'foot'
   | 'farShoulder' | 'farElbow' | 'farHand' | 'farHip' | 'farKnee' | 'farFoot'
 interface Track { times: number[]; duration: number; channels: Record<ChannelKey, Channel>; fixedHand: { near: boolean; far: boolean } }
@@ -146,6 +148,7 @@ function trackOf(m: Motion): Track {
       shift: channel((p) => p.shift),
       drop: channel((p) => p.drop),
       depth: channel((p) => p.depth),
+      twist: channel((p) => p.twist),
       head: channel((p) => chest(p) + p.neck, LAG.head),
       shoulder: channel((p) => p.shoulder, fixedHand.near ? 0 : LAG.shoulder),
       elbow: channel((p) => p.elbow, fixedHand.near ? 0 : LAG.elbow),
@@ -193,7 +196,7 @@ function poseAt(m: Motion, time: number): Pose {
   const [fs, fe, fh, fhip, fk, ff] = [read('farShoulder'), read('farElbow'), read('farHand'), read('farHip'), read('farKnee'), read('farFoot')]
   return {
     torso, spine, clavicle: read('clavicle'), neck: read('head') - chest,
-    sway: read('sway'), flare: read('flare'), farFlare: read('farFlare'), shift: read('shift'), drop: read('drop'), depth: read('depth'),
+    sway: read('sway'), flare: read('flare'), farFlare: read('farFlare'), shift: read('shift'), drop: read('drop'), depth: read('depth'), twist: read('twist'),
     shoulder, elbow, wrist: track.fixedHand.near ? hand - shoulder - elbow + chest : hand,
     hip, knee, ankle: foot - hip + pelvis + knee,
     farShoulder: fs, farElbow: fe, farWrist: track.fixedHand.far ? fh - fs - fe + chest : fh,
@@ -203,7 +206,9 @@ function poseAt(m: Motion, time: number): Pose {
 
 function placed(m: Motion, p: Pose, lift = 0): Body {
   if (m.view === 'stand') return buildStand(p, m.stance!)
+  if (m.view === 'sit') return buildSit(p)
   if (m.view === 'front') return buildFront(p, m.grips!)
+  if (m.view === 'tilt') return buildTilt(p, sub(m.root.at, partOf(buildTilt(p), m.root.part)))
   const far = m.lying ? FAR_LYING : FAR
   const raw = buildBody(p, m.view, undefined, far)
   return buildBody(p, m.view, sub({ x: m.root.at.x, y: m.root.at.y - lift }, partOf(raw, m.root.part)), far)
@@ -247,7 +252,7 @@ function gripAt(m: Motion, c: Contact, time: number): number {
 
 export const mirrored = (m: Motion) =>
   m.view !== 'side' && (!m.stance || m.stance.near.x === -m.stance.far.x) && m.frames.every(({ pose: p }) =>
-    p.sway === 0 && p.shift === 0 && p.flare === p.farFlare &&
+    p.sway === 0 && p.shift === 0 && p.twist === 0 && p.flare === p.farFlare &&
     (['shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle'] as const).every((k) =>
       p[k] === p[`far${k[0]!.toUpperCase()}${k.slice(1)}` as JointKey]))
 
@@ -284,7 +289,7 @@ export function sample(m: Motion, seconds: number): Sample {
     if (c.part === 'farBall') planted.far = Math.max(planted.far, grip)
   })
   // Arkadan görünümde sol yan, sağın birebir aynasıdır.
-  if (mirrored(m)) body = mirrorBody(body)
+  if (mirrored(m) && m.view !== 'front') body = mirrorBody(body)
   // İnerken nefes alınır, yükselirken verilir.
   const breath = Math.sin((time / duration) * Math.PI * 2)
   return { body, breath, pinned, planted, lift }

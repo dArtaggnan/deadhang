@@ -1,6 +1,6 @@
 // Yazım yardımcısı: el ve ayak yerlerinden eklem açılarını bulur.
 // Çıkan açılar src/data/motions.ts dosyasına elle yazılır. Çalıştır: node scripts/solve-pose.mjs
-import { BONE, anglesOf, ballFrom, buildBody, pose, reach } from '../src/skeleton/rig.ts'
+import { FAR, FAR_LYING, BONE, anglesOf, ballFrom, buildBody, pose, reach } from '../src/skeleton/rig.ts'
 
 const sin = (d) => Math.sin((d * Math.PI) / 180)
 const cos = (d) => Math.cos((d * Math.PI) / 180)
@@ -8,8 +8,8 @@ const round = (o) =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => Math.abs(v) > 0.04).map(([k, v]) => [k, Math.round(v * 10) / 10]))
 
 /** farFoot null: uzak ayak tabandan açıyla verilir. hand/foot: elin ve ayağın mutlak açısı; targets: [parça, x, y] */
-function solve(name, { hip, base, hand, foot, farFoot, targets, view = 'side' }) {
-  let b = buildBody(pose(base), view, hip)
+function solve(name, { hip, base, hand, foot, farFoot, targets, view = 'side', lying = false }) {
+  let b = buildBody(pose(base), view, hip, lying ? FAR_LYING : FAR)
   for (const side of ['near', 'far']) {
     if (hand !== undefined) b[side].arm.hand = hand
     const f = side === 'far' && farFoot !== undefined ? farFoot : foot
@@ -259,3 +259,26 @@ heelUp('calf-0', 9, 106, 0.25); heelUp('calf-1', 10.5, 78, 0.2); heelUp('calf-2'
 const pistol = (name, x, y, torso, farLeg) =>
   solve(name, { hip: { x, y: -y }, base: { torso, neck: -torso * 0.6, far: { hip: farLeg + torso, knee: 4, ankle: 8 } }, foot: 90, farFoot: null, hand: 95, targets: [['ball', 13, 0], ['hand', 43, -108], ['farHand', 43, -108]] })
 pistol('pis-0', 0, 94.5, 1, 24); pistol('pis-1', -11, 73, 12, 48); pistol('pis-2', -21, 41, 22, 82); pistol('pis-3', -13, 68, 17, 56)
+
+// --- 4. aşama, 4. grup ---
+console.log('\n4. grup')
+/** Pistol: tutunmadan; uzak bacak önde düz, kollar denge için önde */
+const free = (name, x, y, torso, farLeg) =>
+  solve(name, { hip: { x, y: -y }, base: { torso, neck: -torso * 0.55, far: { hip: farLeg + torso, knee: 3, ankle: 6 } }, foot: 90, farFoot: null, targets: [['ball', 13, 0]] })
+free('pistol-0', 0, 94.5, 1, 22); free('pistol-1', -11, 72, 24, 50); free('pistol-2', -19, 40, 40, 88); free('pistol-3', -12, 66, 34, 60)
+/** Nordic: diz sabit, dizden omza düz; sonunda eller yeri yakalar */
+const nordic = (name, lean, hand, base) => {
+  const hip = { x: 44 * sin(lean), y: -5.9 - 44 * cos(lean) }
+  solve(name, { lying: true, hip, base: { torso: lean, neck: -lean * 0.12, knee: 90 - lean, ankle: -60, ...base }, ...(hand ? { hand: 90, targets: [['hand', 98, -4], ['farHand', 98, -4]] } : { targets: [] }) })
+}
+nordic('nordic-3', 73, true); nordic('nordic-4', 63, true)
+/** Emekleme duruşu: diz kalçanın altında */
+solve('dort', { lying: true, hip: { x: 0, y: -49.9 }, base: { torso: 80, neck: -10, hip: 80, knee: 90, ankle: -60 }, hand: 90, targets: [['hand', 60, -4], ['farHand', 60, -4]] })
+/** Crunch: kalça ve ayak sabit */
+solve('crunch', { lying: true, hip: { x: 0, y: -11 }, base: { torso: -90 }, foot: 90, targets: [['ball', 50, 0], ['farBall', 54, 0]] })
+/** Asılı: el (0,0), omuz ve gövde elle; spine bel kıvrılması */
+const hangSide = (name, x, y, torso, spine, neck) => {
+  const c = torso + spine / 2, hip = { x: x - 50 * sin(c), y: y + 50 * cos(c) }
+  solve(name, { hip, base: { torso, spine, neck }, hand: 180, targets: [['hand', 0, 0], ['farHand', 0, 0]] })
+}
+hangSide('as-0', -2, 56.2, 2, 0, -3); hangSide('as-1', -4, 56, -5, 5, -1); hangSide('as-2', -7, 55.6, -15, 15, 2); hangSide('as-3', -5, 55.9, -7, 7, 0)

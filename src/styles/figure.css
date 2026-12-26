@@ -47,7 +47,19 @@
 .figure path { stroke: none; }
 .figure .skin { fill: var(--fig-skin); }
 .figure .belly { fill: var(--fig-belly); }
+/* Kasın kenarı ten rengine iki adımda geçer: keskin yama gibi durmaz */
+.figure path.belly, .figure path.primary, .figure path.secondary { stroke-width: 1.1; stroke-linejoin: round; }
+.figure path.belly { stroke: color-mix(in srgb, var(--fig-belly) 45%, var(--fig-skin)); }
+.figure g:not(.far) path.secondary { stroke: color-mix(in srgb, var(--fig-red-soft) 55%, var(--fig-skin)); }
+.figure g:not(.far) path.primary { stroke: color-mix(in srgb, var(--fig-red) 60%, var(--fig-skin)); }
+.figure g:not(.far) path.short.primary { stroke: color-mix(in srgb, var(--fig-red) 45%, var(--fig-short)); }
+.figure g:not(.far) path.short.secondary { stroke: color-mix(in srgb, var(--fig-red-soft) 45%, var(--fig-short)); }
+.figure .far path.belly { stroke: none; }
+.figure .shade { fill: #000; opacity: 0.17; }
+.figure .far .shade { opacity: 0.06; }
+.figure .shadow { fill: #000; opacity: 0.16; }
 .figure .short { fill: var(--fig-short); }
+.figure .fold { fill: color-mix(in srgb, var(--fig-short) 90%, #fff); }
 .figure .shoe { fill: var(--fig-shoe); }
 /* Kapalı parmakların arası */
 .figure .crease { fill: var(--fig-crease); }
@@ -57,8 +69,9 @@
 .figure .far .short, .figure .far .shoe { fill: var(--fig-far-short); }
 .figure g:not(.far) .secondary { fill: var(--fig-red-soft); }
 .figure g:not(.far) .primary { fill: var(--fig-red); }
-.figure .edge { fill: var(--stage); stroke: var(--stage); stroke-width: 1.9; stroke-linejoin: round; }
-.prop-ground, .prop-bar { fill: var(--prop); }
+.figure .edge { fill: var(--stage); stroke: var(--stage); stroke-width: 1.5; stroke-linejoin: round; }
+.prop-floor { fill: color-mix(in srgb, var(--prop) 30%, var(--stage)); }
+.prop-bar { fill: var(--prop); }
 .prop-leg { fill: var(--prop); opacity: 0.6; }
 /* Figürün önünden geçen ayak: arkası görünmez */
 .prop-near { fill: color-mix(in srgb, var(--prop) 70%, var(--stage)); }

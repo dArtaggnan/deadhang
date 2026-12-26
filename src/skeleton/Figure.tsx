@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef } from 'react'
-import { drawBody, type Group } from './body'
+import { FRAMES } from '../data/frames'
+import { MOTIONS } from '../data/motions'
+import { drawBody, drawShadow, type Group } from './body'
 import { durationOf, sample, type Motion } from './motion'
 import type { Muscle } from './muscles'
 import { FAR } from './rig'
@@ -9,12 +11,21 @@ const PAD = 9
 /** face: duvarın derinlik hissi veren açık yüzü; uzak el ona basar */
 const WALL = { face: 4, w: 9 }
 
-const framesCache = new WeakMap<Motion, { x: number; y: number; w: number; h: number }>()
+interface Box { x: number; y: number; w: number; h: number }
+const known = new Map<Motion, Box>(Object.entries(MOTIONS).flatMap(([id, m]) => {
+  const f = FRAMES[id]
+  return f ? [[m, { x: f[0], y: f[1], w: f[2], h: f[3] }] as const] : []
+}))
 
-/** Hareketin tamamını içine alan, sabit oranlı çerçeve. */
-export function viewBoxOf(m: Motion) {
-  const cached = framesCache.get(m)
-  if (cached) return cached
+/** Hareketin tamamını içine alan, sabit oranlı çerçeve; önceden hesaplanmıştır. */
+export function viewBoxOf(m: Motion): Box {
+  let box = known.get(m)
+  if (!box) known.set(m, (box = measureBox(m)))
+  return box
+}
+
+/** Çerçeveyi bir turun karelerinden hesaplar. Yavaştır; sonucu `npm run frames` dosyaya yazar. */
+export function measureBox(m: Motion): Box {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
   for (let i = 0; i < 24; i++) {
     for (const g of groupsAt(m, (durationOf(m) * i) / 24)) {
@@ -32,7 +43,7 @@ export function viewBoxOf(m: Motion) {
       }
     }
   }
-  if (m.ground) y1 = Math.max(y1, 4)
+  if (m.ground && m.view !== 'front') y1 = Math.max(y1, m.view === 'sit' ? 16 : 5)
   for (const p of m.props ?? []) {
     if (p.kind === 'wall') {
       if (p.left) x0 = Math.min(x0, p.x - WALL.face - WALL.w)
@@ -49,9 +60,7 @@ export function viewBoxOf(m: Motion) {
   if (w / h < ASPECT) { x0 -= (h * ASPECT - w) / 2; w = h * ASPECT }
   // Yatay hareketlerde zemin aşağıda kalsın, boşluk başın üstüne gelsin
   else { y0 -= (w / ASPECT - h) * (m.ground ? 0.72 : 0.5); h = w / ASPECT }
-  const box = { x: x0, y: y0, w, h }
-  framesCache.set(m, box)
-  return box
+  return { x: x0, y: y0, w, h }
 }
 
 export interface PropRect { className: string; x: number; y: number; width: number; height: number; rx?: number }
@@ -88,7 +97,8 @@ export function propRects(m: Motion): Record<'back' | 'mid' | 'top', PropRect[]>
 
 export function groupsAt(m: Motion, seconds: number): Group[] {
   const { body, breath, planted } = sample(m, seconds)
-  return drawBody(body, { breath, hand: m.hand, planted })
+  const groups = drawBody(body, { breath, hand: m.hand, planted })
+  return m.ground ? [drawShadow(body), ...groups] : groups
 }
 
 interface Props {
@@ -147,6 +157,7 @@ export function Figure({ motion, primary, secondary = [], label, speed = 1, play
 
   return (
     <svg ref={svg} className="figure" viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label={label}>
+      {motion.ground && <rect className="prop-floor" x={box.x} y={floorTop(motion)} width={box.w} height={box.y + box.h - floorTop(motion)} />}
       {props.back.map((r, i) => <rect key={i} {...r} />)}
       {groups.map((g) => (
         <Fragment key={g.id}>
@@ -160,10 +171,12 @@ export function Figure({ motion, primary, secondary = [], label, speed = 1, play
         </Fragment>
       ))}
       {props.top.map((r, i) => <rect key={i} {...r} />)}
-      {motion.ground && <rect className="prop-ground" x={box.x} y={0} width={box.w} height={3} />}
     </svg>
   )
 }
 
-const edgeOf = (g: Group) => g.shapes.filter((s) => s.tone !== 'belly' && s.tone !== 'crease').map((s) => s.d).join('')
+/** Çaprazdan bakınca zeminin arka kenarı ayakların gerisinde kalır */
+const floorTop = (m: Motion) => (m.view === 'front' || m.view === 'sit' ? -22 : 0)
+
+const edgeOf = (g: Group) => g.shapes.filter((s) => s.tone === 'skin' || s.tone === 'short' || s.tone === 'shoe').map((s) => s.d).join('')
 

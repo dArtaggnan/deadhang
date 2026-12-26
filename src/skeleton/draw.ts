@@ -23,5 +23,23 @@ export function smooth(points: Vec[], tension = 1): string {
 export const onBone = (origin: Vec, angle: number, pts: readonly Pt[], s = 1) =>
   pts.map(([u, v]) => along(origin, angle, u, v, s))
 
+/** Işık yukarıdan: kenarın baktığı yöne göre gölge payı (0-1). Yan yüzlerde de ince bir gölge kalır, uzuv yuvarlak durur. */
+export const shadeOf = (nx: number, ny: number) => 0.3 + 0.7 * Math.max(0, ny / (Math.hypot(nx, ny) || 1))
+
+/**
+ * Uzvun iki kenarındaki gölge şeritleri. `at` [boyunca, öne] noktasını dünyaya taşır.
+ * Kenarın yönü yere döndükçe şerit genişler; parça sayısı değişmez.
+ */
+export function rims(pts: readonly Pt[], at: (u: number, v: number) => Vec): string {
+  return ([1, -1] as const).map((side) => {
+    const edge = pts.filter(([, v]) => v * side > 0.8).sort((a, b) => a[0] - b[0])
+    const inner = edge.map(([u, v]) => {
+      const [c, p] = [at(u, 0), at(u, v)]
+      return at(u, v * (1 - 0.62 * shadeOf(p.x - c.x, p.y - c.y)))
+    })
+    return smooth([...edge.map(([u, v]) => at(u, v)), ...inner.reverse()], 0.8)
+  }).join('')
+}
+
 export const circle = (c: Vec, r: number) =>
   `M${n(c.x - r)} ${n(c.y)}a${n(r)} ${n(r)} 0 1 0 ${n(r * 2)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-r * 2)} 0Z`

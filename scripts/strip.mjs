@@ -5,6 +5,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { mkdirSync } from 'node:fs'
+import './frames.mjs' // çerçeveler güncel olsun
 
 const COLS = Number(process.env.COLS ?? 6), N = Number(process.env.N ?? 18)
 mkdirSync('e2e/shots', { recursive: true })

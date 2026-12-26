@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { EXERCISES } from '../data/exercises'
+import { FRAMES } from '../data/frames'
 import { drawBody } from './body'
+import { measureBox } from './Figure'
 import { centerOfMass, contactTargets, durationOf, mirrored, sample, timeOfFrame, type Motion } from './motion'
-import { anglesOf, BONE, buildBody, dist, FOOT, LIMITS, partOf, pose, reach, spinePoint, type Arm, type Body, type JointKey, type Leg } from './rig'
+import { anglesOf, BONE, buildBody, dist, floorUnder, FOOT, LIMITS, partOf, pose, reach, seeFront, spinePoint, type Arm, type Body, type JointKey, type Leg } from './rig'
 
 const FPS = 60
 const times = (m: Motion) => Array.from({ length: Math.ceil(durationOf(m) * FPS) }, (_, i) => i / FPS)
@@ -15,6 +17,8 @@ const legLengths = ({ hip, knee, ankle, deep }: Leg) => {
   const [h, k, a] = deep?.z ?? [0, 0, 0]
   return [Math.hypot(dist(hip, knee), k - h), Math.hypot(dist(knee, ankle), a - k)] as const
 }
+/** İzleyene doğru hareket de harekettir */
+const depth = (b: Body, part: string) => (part === 'elbow' ? b.near.arm.deep?.z[1] : part === 'hand' ? b.near.arm.deep?.z[2] : 0) ?? 0
 const sides = (b: Body) => [b.near, b.far]
 
 describe.each(EXERCISES.map((e) => [e.name, e.motion] as const))('%s', (_name, m) => {
@@ -61,8 +65,9 @@ describe.each(EXERCISES.map((e) => [e.name, e.motion] as const))('%s', (_name, m
     if (m.view !== 'front') return
     for (const { body } of samples) {
       for (const [side, grip] of [[body.near, m.grips!.near], [body.far, m.grips!.far]] as const) {
-        expect(dist(side.arm.wrist, { x: grip.x, y: -4 })).toBeLessThan(0.3)
-        expect(Math.abs(side.arm.deep!.z[2] - grip.z)).toBeLessThan(0.3)
+        const [x, y, z] = seeFront([grip.x, -4, grip.z])
+        expect(dist(side.arm.wrist, { x, y })).toBeLessThan(0.3)
+        expect(Math.abs(side.arm.deep!.z[2] - z)).toBeLessThan(0.3)
       }
     }
   })
@@ -78,8 +83,8 @@ describe.each(EXERCISES.map((e) => [e.name, e.motion] as const))('%s', (_name, m
     }
   })
 
-  it('arkadan ve önden görünümde çizimin sol yarısı sağın birebir aynasıdır', () => {
-    if (!mirrored(m)) return
+  it('arkadan ve ayakta görünümde çizimin sol yarısı sağın birebir aynasıdır', () => {
+    if (!mirrored(m) || m.view === 'front') return
     for (const { body } of samples.filter((_, i) => i % 6 === 0)) {
       expect(body.hip.x).toBeCloseTo(0, 6)
       const points = drawBody(body).flatMap((g) => g.shapes).flatMap(({ d }) => {
@@ -99,12 +104,14 @@ describe.each(EXERCISES.map((e) => [e.name, e.motion] as const))('%s', (_name, m
     const speed = samples.map(({ body }, i) => {
       const next = samples[(i + 1) % samples.length]!.body
       return Math.max(...(['hip', 'hand', 'elbow', 'ball', 'farHand', 'farBall'] as const)
-        .map((part) => dist(partOf(body, part), partOf(next, part))))
+        .map((part) => Math.hypot(dist(partOf(body, part), partOf(next, part)), depth(body, part) - depth(next, part))))
     })
+    // Turun son karesi 1/60 saniyeden kısa olabilir
+    speed[speed.length - 1]! /= durationOf(m) * FPS - (speed.length - 1)
     const slow = speed.map((v) => v < Math.max(...speed) * 0.1)
     const stops = slow.filter((v, i) => v && !slow[(i - 1 + slow.length) % slow.length]).length
     const turns = m.frames.filter((f) => f.hold).length
-    expect(turns).toBeLessThanOrEqual(m.view !== 'side' && !mirrored(m) ? 4 : m.jump ? 3 : 2) // iki yana çalışan harekette iki tur, zıplamada bir de iniş
+    expect(turns).toBeLessThanOrEqual(m.twoSided ? 4 : m.jump ? 3 : 2) // iki yana çalışan harekette iki tur, zıplamada bir de iniş
     expect(stops).toBeLessThanOrEqual(turns + (m.jump ? 1 : 0)) // zıplamanın tepesinde beden kısa bir an asılı kalır
     expect(slow.filter(Boolean).length / FPS, 'duran süre').toBeLessThan(0.375 * turns)
   })
@@ -123,6 +130,12 @@ describe.each(EXERCISES.map((e) => [e.name, e.motion] as const))('%s', (_name, m
   it('hiçbir eklem zemine batmaz', () => {
     if (!m.ground) return
     for (const { body } of samples) {
+      // Çaprazdan görünümde yükseklik, noktanın altındaki zemine göre ölçülür
+      if (body.solid) {
+        for (const { elbow, wrist, knee, ankle } of [body.solid.near, body.solid.far])
+          for (const q of [elbow, wrist, knee, ankle]) expect(q[1] - floorUnder(q)[1]).toBeLessThan(-2.4)
+        continue
+      }
       for (const { arm, leg } of sides(body)) {
         for (const p of [arm.elbow, arm.wrist, leg.knee, leg.ankle]) expect(p.y).toBeLessThan(-2.4)
         expect(leg.ball.y).toBeLessThan(0.1)
@@ -145,7 +158,7 @@ describe.each(EXERCISES.map((e) => [e.name, e.motion] as const))('%s', (_name, m
   it('veri dosyasındaki açılar çözülen pozla uyuşur', () => {
     m.frames.forEach((f, i) => {
       const solved = anglesOf(sample(m, timeOfFrame(m, i) + (f.hold ?? 0) / 2).body)
-      const keys = m.view === 'front' ? (['torso', 'sway'] as const) : m.view === 'stand' ? (['torso', 'sway', 'shift', 'drop', 'depth'] as const) : (Object.keys(LIMITS) as JointKey[])
+      const keys = m.view === 'front' ? (['torso', 'sway'] as const) : m.view === 'stand' ? (['torso', 'sway', 'shift', 'drop', 'depth'] as const) : m.view === 'sit' ? (['torso', 'twist'] as const) : m.view === 'tilt' ? (['sway', 'neck'] as const) : (Object.keys(LIMITS) as JointKey[])
       for (const key of keys) {
         if (key !== 'clavicle') expect(Math.abs(solved[key] - f.pose[key]), `kare ${i} ${key}`).toBeLessThan(m.jump ? (/houlder|lbow/.test(key) ? 18 : 8) : 6)
       }
@@ -160,6 +173,12 @@ describe.each(EXERCISES.map((e) => [e.name, e.motion] as const))('%s', (_name, m
       for (const g of drawBody(body)) for (const s of g.shapes) expect(s.d).not.toMatch(/NaN|Infinity/)
     }
   })
+})
+
+// Kaldıysa: npm run frames
+it.each(EXERCISES.map((e) => [e.id, e.motion] as const))('%s: önceden hesaplanan çerçeve güncel', (id, m) => {
+  const { x, y, w, h } = measureBox(m)
+  ;[x, y, w, h].forEach((v, i) => expect(FRAMES[id]![i]).toBeCloseTo(v, 1))
 })
 
 describe('squat', () => {
