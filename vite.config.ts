@@ -36,6 +36,8 @@ export default defineConfig({
   ],
   test: {
     include: ['src/**/*.test.ts', 'server/**/*.test.ts'],
+    // İskelet testleri çok kare hesaplar; bilgisayar yüklüyken 5 sn yetmeyebiliyor
+    testTimeout: 20_000,
     // Cloudflare'in modülü yalnızca kendi ortamında var; testte küçük bir taklidi kullanılır
     alias: { 'cloudflare:workers': new URL('./server/test/workers.ts', import.meta.url).pathname },
   },

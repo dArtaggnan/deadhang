@@ -68,7 +68,7 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Sunucuya yalnızca liste ve bildirim adresi gider; kullanıcıya ekranda böyle söylendi, başka veri eklenmez. Sunucu hedefleri bilmez, kural yazılmaz.
 - Su: son kayıttan `waterGap` sonra, 09:00-21:00 arası. Kalan hedefler `goalsAt`'ta tek bildirim, uyku 10:00. Kalori yalnızca hiç kayıt yoksa anılır. Antrenman: saatinden 5 dk önce. Uygulama açılmazsa hedefler 3, antrenmanlar 14 gün sonra susar.
 - Başlama saati haftanın gününe aittir (`reminders.times`), antrenmana değil. Bildirimin açık olması ve cihaz kimliği localStorage'dadır, yedeğe girmez.
-- `server/`: Cloudflare Workers, ücretsiz paket; her cihaz bir Durable Object. İmza anahtarını kendisi üretir, elle anahtar girilmez. Kurulum (hesap ve giriş kullanıcıda): `cd server && npm install && npm run login && npm run deploy`. Çıkan adres `.env` içindeki `VITE_PUSH_URL`'e yazılır; boşsa ekran bunu söyler.
+- `server/`: Cloudflare Workers, ücretsiz paket; her cihaz bir Durable Object. İmza anahtarını kendisi üretir, elle anahtar girilmez. Kurulum (hesap ve giriş kullanıcıda): `cd server && npm install && npm run login && npm run deploy`. Tarayıcı onayı komuta ulaşmazsa `npx wrangler login --device` (kodlu giriş) çalışır. Adres `.env` içindeki `VITE_PUSH_URL`'dedir (`deadhang-push.deadhang-push.workers.dev`); boşsa ekran bunu söyler. Uygulamayı yayınlamak sunucuyu güncellemez; `server/` değişince ayrıca `npm run deploy`.
 - iPhone simülatörü web bildirimi alamaz (abonelik boş gelir). Sunucunun gönderimi Mozilla'nın gerçek servisiyle denendi.
 - `npm run e2e` uygulamayı taklit sunucu adresiyle derler; `dist` yayın için kullanılmaz, yayını GitHub derler.
 
