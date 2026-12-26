@@ -7,7 +7,7 @@ const drawing = (figure: Locator) =>
 test('hareket listesi, ayrıntı, durdurma ve yavaşlatma', async ({ page }) => {
   await page.goto('')
   await page.getByRole('navigation').getByRole('link', { name: 'Hareketler' }).click()
-  await expect(page.locator('.moves li')).toHaveCount(46)
+  await expect(page.locator('.moves li')).toHaveCount(56)
   await page.getByRole('link', { name: /Şınav/ }).click()
   await expect(page.getByText('Push-up')).toBeVisible()
   await expect(page.getByText('Göğüs, Arka kol')).toBeVisible()
@@ -44,8 +44,8 @@ test('önizleme bütün hareketleri yan yana oynatır', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 900 })
   await page.goto('#/onizleme')
   const figures = page.locator('.preview-grid svg')
-  await expect(figures).toHaveCount(46)
-  for (let i = 0; i < 46; i++) {
+  await expect(figures).toHaveCount(56)
+  for (let i = 0; i < 56; i++) {
     await figures.nth(i).scrollIntoViewIfNeeded() // yalnızca görünen figürler oynar
     const before = await drawing(figures.nth(i))
     await expect.poll(() => drawing(figures.nth(i))).not.toBe(before)
@@ -59,7 +59,7 @@ test('arama ve süzgeçler; antrenmana hareket eklerken de çalışır', async (
   await expect(items).toHaveCount(1)
   await expect(items).toContainText('Elmas şınav')
   await page.getByRole('button', { name: 'Temizle' }).click()
-  await expect(items).toHaveCount(46)
+  await expect(items).toHaveCount(56)
   await page.getByLabel('Kategori').selectOption({ label: 'İtiş' })
   await page.getByLabel('Zorluk').selectOption({ label: 'Zorluk 1' })
   await expect(items).toHaveCount(3)

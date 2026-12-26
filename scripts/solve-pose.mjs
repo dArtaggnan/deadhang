@@ -282,3 +282,100 @@ const hangSide = (name, x, y, torso, spine, neck) => {
   solve(name, { hip, base: { torso, spine, neck }, hand: 180, targets: [['hand', 0, 0], ['farHand', 0, 0]] })
 }
 hangSide('as-0', -2, 56.2, 2, 0, -3); hangSide('as-1', -4, 56, -5, 5, -1); hangSide('as-2', -7, 55.6, -15, 15, 2); hangSide('as-3', -5, 55.9, -7, 7, 0)
+
+// --- 4. aşama, 5. grup ---
+console.log('\n5. grup')
+const JOINTS = ['shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle']
+/** Kare: bütün açılar motions.ts biçiminde yazılır. hip mutlak; origin verilirse kalçanın yolu shift/drop olur. foot/hand: [yakın, uzak] */
+const key = (name, { x, y, base = {}, foot = [], hand = [], to = [], origin, lying = false }) => {
+  let b = buildBody(pose(base), 'side', { x, y: -y }, lying ? FAR_LYING : FAR)
+  ;['near', 'far'].forEach((side, i) => {
+    if (hand[i] !== undefined) b[side].arm.hand = hand[i]
+    if (foot[i] !== undefined) { b[side].leg.foot = foot[i]; b[side].leg.ball = ballFrom(b[side].leg.ankle, foot[i]) }
+  })
+  for (const [part, px, py] of to) b = reach(b, part, { x: px, y: py })
+  const a = anglesOf(b), r = (v) => Math.round(v * 10) / 10 || 0
+  const list = (pairs) => pairs.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)
+  const near = list([['torso', r(a.torso)], ['spine', r(a.spine)], ['neck', r(a.neck)], ...(origin ? [['shift', r(x - origin.x)], ['drop', r(origin.y - y)]] : []), ...JOINTS.map((k) => [k, r(a[k])])])
+  const far = JOINTS.map((k) => [k, r(a['far' + k[0].toUpperCase() + k.slice(1)])]).filter(([k, v]) => v !== r(a[k])).map(([k, v]) => `${k}: ${v}`)
+  console.log(`${name} = pose({ ${[...near, ...(far.length ? [`far: { ${far.join(', ')} }`] : [])].join(', ')} })`)
+  return b
+}
+/** Superman: kalça yerde; göğüs ve bacaklar birlikte kalkar */
+key('sup-0', { lying: true, x: 0, y: 11, base: { torso: 88, neck: -6, hip: 2, ankle: -58 }, hand: [90, 90], to: [['hand', 106, -4], ['farHand', 110, -4]] })
+for (const [n, spine, sh, legs, neck] of [[1, -12, 172, -6, -4], [2, -23, 172, -15, -3], [3, -11, 172, -6, -4]])
+  key('sup-' + n, { lying: true, x: 0, y: 11, base: { torso: 88 - (n === 2 ? 1 : 0), spine, neck, shoulder: sh, elbow: 5, wrist: 2, hip: legs, knee: n === 2 ? 2 : 1, ankle: -52 } })
+/** L-sit: el alçak barda (0,0); bacaklar yere paralel */
+for (const [n, dy, t] of [[0, 0, 8], [1, 0, 7]]) {
+  const s = { x: -8, y: 56.2 - dy }, hip = { x: s.x - 50 * sin(t), y: s.y - 50 * cos(t) }
+  key('lsit-yer-' + n, { ...hip, base: { torso: t, neck: -3, hip: 91 + t + n, knee: 2, ankle: -32 }, hand: [0, 0], to: [['hand', 0, 0], ['farHand', 4, -2]] })
+}
+/** Tuck planche: kalça omuz hizasında, dizler göğüste; ağırlık merkezi elin üstünde */
+for (const [n, sx, sy] of [[0, 19, 57.6], [1, 19.4, 57.4]]) {
+  const [t, sp] = [82, 14], c = t + sp / 2, len = 50 * sin(sp / 2) / ((sp / 2) * Math.PI / 180)
+  const hip = { x: sx - len * sin(c), y: sy - len * cos(c) }
+  const b = key('tuck-' + n, { lying: true, ...hip, base: { torso: t, spine: sp, neck: -22, hip: t + 38 + n, knee: 138, ankle: -45 }, hand: [-90, -90], to: [['hand', 0, -4], ['farHand', 4, -4]] })
+  const mid = (p, q, k) => p.x + (q.x - p.x) * k, neckX = b.near.arm.shoulder.x
+  console.log('   ağırlık merkezi x', ((mid(b.hip, b.near.arm.shoulder, 0.5) * 0.497 + mid(b.hip, b.near.arm.shoulder, 1.44) * 0.081 + 2 * (mid(b.near.arm.shoulder, b.near.arm.elbow, 0.45) * 0.028 + mid(b.near.arm.elbow, b.near.arm.wrist, 0.6) * 0.022 + mid(b.near.leg.hip, b.near.leg.knee, 0.45) * 0.1 + mid(b.near.leg.knee, b.near.leg.ankle, 0.45) * 0.061))).toFixed(1), 'omuz', neckX.toFixed(1))
+}
+/** Mountain climber: el (0,-4); yakın bacak geride, uzak diz göğüste, ortada yer değiştirirler */
+const climb = (name, torso, sx, sy, near, far, neck) => {
+  const hip = { x: sx - 50 * sin(torso), y: sy - 50 * cos(torso) }
+  const legOf = (l) => (l.ball ? {} : { hip: l.a + torso, knee: l.k, ankle: l.an })
+  key(name, {
+    lying: true, ...hip, base: { torso, neck, ...legOf(near), far: { ...{ hip: 0, knee: 0, ankle: 0 }, ...legOf(far) } }, foot: [near.ball && near.f, far.ball && far.f], hand: [90, 90],
+    to: [['hand', 0, -4], ['farHand', 4, -4], ...(near.ball ? [['ball', ...near.ball]] : []), ...(far.ball ? [['farBall', ...far.ball]] : [])],
+  })
+}
+const plant = { ball: [-126, 0], f: 24 }
+climb('climb-0', 75, 3, 60, plant, { a: 54, k: 141, an: -44 }, -12)
+climb('climb-1', 77, 4, 60, plant, { a: 57, k: 143, an: -44 }, -12)
+climb('climb-2', 84, 3, 60, { a: 6, k: 111, an: -38 }, { a: 16, k: 116, an: -38 }, -14)
+/** Diz çekme koşusu: kalça yolu ve basan ayak; öbür diz yukarıda */
+const O = { x: 0, y: 94.8 }
+const run = (name, y, torso, near, far, arms) => {
+  const legOf = (l) => (l.f === undefined ? { hip: l.a + torso, knee: l.k, ankle: l.an } : {})
+  key(name, {
+    origin: O, x: 0, y, base: { torso, neck: -torso, shoulder: arms[0], elbow: 88, wrist: 4, ...legOf(near), far: { shoulder: arms[1], elbow: 88, hip: 0, knee: 0, ankle: 0, ...legOf(far) } },
+    foot: [near.f, far.f], to: near.ball ? [['ball', ...near.ball]] : [],
+  })
+}
+run('run-0', 92, 3, { ball: [10, 0], f: 82 }, { a: 72, k: 98, an: 2 }, [22, -24])
+run('run-1', 97.5, 4, { ball: [10, 0], f: 58 }, { a: 94, k: 96, an: 4 }, [42, -44])
+run('run-2', 98.5, 4, { a: 14, k: 52, an: -16 }, { a: 62, k: 78, an: -4 }, [14, -14])
+/** Burpee: kalça yolu; ayaklar 13'te veya -79'da, eller 48'de basar */
+const down = [['hand', 48, -4], ['farHand', 52, -6]]
+const feet = (x, h = 0) => [['ball', x, -h], ['farBall', x + 4, -h - 2]]
+const burpee = (n, x, y, base, f, to, h) => key('burpee-' + n, { origin: O, x, y, base, foot: f === undefined ? [] : [f, f], hand: h === undefined ? [] : [h, h], to })
+burpee(0, 0, 94.8, { spine: 2, shoulder: 4, elbow: 14 }, 90, feet(13))
+burpee(1, -11, 71, { torso: 40, spine: 4, neck: -14, shoulder: 62, elbow: 18, wrist: 10 }, 88, feet(13))
+burpee(2, 1, 44.5, { torso: 57, spine: 30, neck: -22 }, 62, [...down, ...feet(13)], 90)
+burpee(3, 5, 46.5, { torso: 60, spine: 28, neck: -22 }, 52, [...down, ...feet(13)], 90)
+burpee(4, 2, 54, { torso: 80, spine: 10, neck: -18 }, 18, [...down, ...feet(-36, 13)], 90)
+burpee(5, 3, 45, { torso: 72, neck: -14 }, 24, [...down, ...feet(-79)], 90)
+burpee(6, 4, 41.5, { torso: 68, neck: -10 }, 26, [...down, ...feet(-79)], 90)
+burpee(7, 2, 53.4, { torso: 78, spine: 12, neck: -18 }, 6, [...down, ...feet(-26, 14)], 90)
+burpee(8, 4.5, 45, { torso: 57, spine: 30, neck: -22 }, 54, [...down, ...feet(13)], 90)
+burpee(9, -13, 70, { torso: 38, spine: 2, neck: -14, shoulder: 44, elbow: 24, wrist: 6 }, 88, feet(13))
+burpee(10, 3, 100.5, { torso: 7, neck: -4, shoulder: 112, elbow: 22 }, 48, feet(13))
+burpee(11, 6, 101, { torso: 3, spine: -2, shoulder: 168, elbow: 10 }, 34, feet(13))
+burpee(12, 1, 96, { torso: 10, neck: -4, shoulder: 132, elbow: 18 }, 64, feet(13))
+burpee(13, -9, 80, { torso: 26, neck: -10, shoulder: 80, elbow: 24 }, 90, feet(13))
+/** Ayı yürüyüşü: kalça -10..10 arası yürür; el ve ayaklar 20 cm'lik adım atar */
+const C = { x: 0, y: 53 }
+const crawl = (n, x, hands, balls, lift = {}) => key('crawl-' + n, {
+  lying: true, origin: C, x, y: 53, base: { torso: 84, neck: -14 }, foot: [lift.ball ? -14 : 15, lift.farBall ? -14 : 15], hand: [lift.hand ? 78 : 90, lift.farHand ? 78 : 90],
+  to: [['hand', hands[0], -4 - (lift.hand ?? 0)], ['farHand', hands[1] + 4, -4 - (lift.farHand ?? 0)], ['ball', balls[0], -(lift.ball ?? 0)], ['farBall', balls[1] + 4, -(lift.farBall ?? 0)]],
+})
+const [H, G, B0, B1] = [46, 66, -54, -34]
+crawl(0, -10, [H, H], [B0, B0]); crawl(1, -5, [56, H], [B0, -44], { hand: 7, farBall: 9 })
+crawl(2, 0, [G, H], [B0, B1]); crawl(3, 5, [G, 56], [-44, B1], { farHand: 7, ball: 9 })
+crawl(4, 10, [G, G], [B1, B1]); crawl(5, 5, [56, G], [B1, -44], { hand: 7, farBall: 9 })
+crawl(6, 0, [H, G], [B1, B0]); crawl(7, -5, [H, 56], [-44, B0], { farHand: 7, ball: 9 })
+/** Bilek ısınması: diz ve eller sabit; omuz ellerin önüne ve arkasına kayar */
+const rock = (name, t, arm) => {
+  const hip = { x: 44 * sin(t), y: -5.9 - 44 * cos(t) }, h = { x: 48, y: -4 }
+  const s = meet(hip, 50, h, arm)
+  key(name, { lying: true, x: hip.x, y: -hip.y, base: { torso: deg(Math.atan2(s.x - hip.x, hip.y - s.y)), neck: -10, hip: 0, knee: 0, ankle: 0 }, hand: [90, 90], to: [['hand', h.x, h.y], ['farHand', h.x + 4, h.y], ['ankle', -43, -8.5], ['farAnkle', -39, -8.5]], foot: [-54, -54] })
+}
+rock('wrist-0', -17, 56.6); rock('wrist-1', -1, 56.2); rock('wrist-2', 13, 55.4); rock('wrist-3', -2, 56.2)

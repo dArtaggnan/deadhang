@@ -43,7 +43,7 @@ export function measureBox(m: Motion): Box {
       }
     }
   }
-  if (m.ground && m.view !== 'front') y1 = Math.max(y1, m.view === 'sit' ? 16 : 5)
+  if (m.ground && m.view !== 'front') y1 = Math.max(y1, m.view === 'sit' || m.view === 'quarter' ? 16 : 5)
   for (const p of m.props ?? []) {
     if (p.kind === 'wall') {
       if (p.left) x0 = Math.min(x0, p.x - WALL.face - WALL.w)
@@ -176,7 +176,7 @@ export function Figure({ motion, primary, secondary = [], label, speed = 1, play
 }
 
 /** Çaprazdan bakınca zeminin arka kenarı ayakların gerisinde kalır */
-const floorTop = (m: Motion) => (m.view === 'front' || m.view === 'sit' ? -22 : 0)
+const floorTop = (m: Motion) => (m.view === 'front' || m.view === 'sit' || m.view === 'quarter' ? -22 : 0)
 
 const edgeOf = (g: Group) => g.shapes.filter((s) => s.tone === 'skin' || s.tone === 'short' || s.tone === 'shoe').map((s) => s.d).join('')
 

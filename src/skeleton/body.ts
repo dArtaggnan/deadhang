@@ -294,7 +294,7 @@ const SKULL: Profile = fine([[-10, 3, 3, -4.4], [-8, 5.4, 5.6, -3.2], [-4, 7.2, 
 const UPPER_ARM: Profile = fine([[-6, 3.4, 3.6], [-3.5, 6, 6.2], [1, 7.1, 7.2], [6, 6.8, 7], [13, 5.7, 6.4], [21, 4.9, 5.4], [28, 4.3, 4.5], [31.5, 3.6, 3.8]])
 const FOREARM: Profile = fine([[-2.5, 3.6, 3.8], [1, 4.6, 4.7], [6, 5.3, 4.8], [12, 4.8, 4.2], [20, 3.4, 2.9], [27, 2.9, 2.3], [28.5, 2.4, 2]])
 const THIGH: Profile = fine([[0, 9.4, 9.8], [10, 9.6, 10], [22, 8.4, 8.8], [34, 6.6, 6.9], [42, 5.8, 6.1], [46, 5, 5.2]])
-const THIGH_SHORT: Profile = fine([[-2, 9.8, 10.2], [6, 10.2, 10.6], [13, 9.9, 10.3]])
+const THIGH_SHORT: Profile = fine([[-9, 4, 4.4], [-6.5, 7.6, 8], [-2, 9.8, 10.2], [6, 10.2, 10.6], [13, 9.9, 10.3]])
 const SHIN: Profile = fine([[-3, 4.8, 5], [2, 5.6, 5.6], [10, 5.9, 5.9, 1.2], [17, 5.4, 5.4, 1.2], [27, 4.2, 4.2, 0.5], [38, 3.3, 3.4], [43, 3.3, 3.5]])
 
 function solidLeg(leg: Solid['near'], back: V3, shoe: (readonly [V3, number])[]): Shape[] {
@@ -338,7 +338,8 @@ function fistHand(arm: Solid['near']): Shape[] {
   ]
 }
 
-function solidArm(arm: Solid['near'], s: 1 | -1, hand: Shape[]): Shape[] {
+/** `out`: kol yana açık, omuz başının önü izleyene dönük */
+function solidArm(arm: Solid['near'], s: 1 | -1, hand: Shape[], out = false): Shape[] {
   // Açı 0: dirseğin baktığı yan (arka kol)
   const upper = tube(arm.shoulder, arm.elbow, arm.pole, UPPER_ARM)
   const fore = tube(arm.elbow, arm.wrist, arm.pole, FOREARM)
@@ -351,8 +352,13 @@ function solidArm(arm: Solid['near'], s: 1 | -1, hand: Shape[]): Shape[] {
     { d: patch(fore, [[3, 110], [8, 100], [18, 130], [22, 180], [12, 200], [5, 190]]), tone: 'belly', muscle: 'forearm' },
     { d: patch(upper, [[8, -62], [14, -72], [21, -48], [27, 0], [21, 48], [14, 72], [8, 62], [10, 0]]), tone: 'belly', muscle: 'triceps' },
     { d: patch(upper, [[10, 120], [16, 108], [25, 140], [28, 180], [25, 220], [16, 252], [10, 240], [8, 180]]), tone: 'belly', muscle: 'biceps' },
-    { d: patch(upper, [[-3, 20], [2, 14], [8, 30], [12, 55], [8, 84], [2, 90], [-3, 80]]), tone: 'belly', muscle: s === 1 ? 'rearDelt' : 'frontDelt' },
-    { d: patch(upper, [[-3, -20], [2, -14], [8, -30], [12, -55], [8, -84], [2, -90], [-3, -80]]), tone: 'belly', muscle: s === 1 ? 'frontDelt' : 'rearDelt' },
+    ...(out ? [
+      { d: patch(upper, [[-4, 60], [2, 74], [8, 50], [12, 0], [8, -50], [2, -74], [-4, -60]]), tone: 'belly', muscle: 'rearDelt' },
+      { d: patch(upper, [[-4, 112], [2, 98], [9, 126], [14, 180], [9, 234], [2, 262], [-4, 248]]), tone: 'belly', muscle: 'frontDelt' },
+    ] as Shape[] : [
+      { d: patch(upper, [[-3, 20], [2, 14], [8, 30], [12, 55], [8, 84], [2, 90], [-3, 80]]), tone: 'belly', muscle: s === 1 ? 'rearDelt' : 'frontDelt' },
+      { d: patch(upper, [[-3, -20], [2, -14], [8, -30], [12, -55], [8, -84], [2, -90], [-3, -80]]), tone: 'belly', muscle: s === 1 ? 'frontDelt' : 'rearDelt' },
+    ] as Shape[]),
     { d: rim(fore, 1) + rim(upper, 2, 29), tone: 'shade' },
   ]
 }
@@ -522,6 +528,17 @@ export function drawBody(b: Body, opts: { breath?: number; hand?: HandKind; plan
       { id: 'body', far: false, shapes: [...solidTrunk(solid, b.head, breath, true), ...solidLeg(solid.near, solid.calf, shoe(solid.near))] },
       { id: 'farArm', far: false, shapes: solidArm(solid.far, -1, fistHand(solid.far)) },
       { id: 'arm', far: false, shapes: solidArm(solid.near, 1, fistHand(solid.near)) },
+    ]
+  }
+  if (b.view === 'quarter') {
+    const solid = b.solid!
+    const shoe = (side: Solid['near'], s: 1 | -1) => ([[0, 0, 0, 3.7], [0, 3.6, -2.4, 3.9], [0.8, 3.8, 4, 3.9], [2.4, 4.6, 11, 3.3], [3.2, 5.4, 16, 2.4]] as const)
+      .map(([x, y, z, r]) => [plus(side.ankle, seeFront([s * x, y, z])), r] as const)
+    return [
+      { id: 'farArm', far: false, shapes: solidArm(solid.far, -1, fistHand(solid.far), true) },
+      { id: 'farLeg', far: false, shapes: solidLeg(solid.far, solid.calf, shoe(solid.far, -1)) },
+      { id: 'body', far: false, shapes: [...solidTrunk(solid, b.head, breath, true), ...solidLeg(solid.near, solid.calf, shoe(solid.near, 1))] },
+      { id: 'arm', far: false, shapes: solidArm(solid.near, 1, fistHand(solid.near), true) },
     ]
   }
   if (b.view === 'tilt') {

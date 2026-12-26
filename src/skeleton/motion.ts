@@ -1,5 +1,5 @@
 import type { HandKind } from './hands'
-import { BONE, buildBody, buildFront, buildSit, buildStand, buildTilt, FAR, FAR_LYING, lerp, mirrorBody, partOf, reach, sub, type Body, type Grips, type JointKey, type Part, type Pose, type Stance, type Vec, type View } from './rig'
+import { BONE, buildBody, buildFront, buildQuarter, buildSit, buildStand, buildTilt, FAR, FAR_LYING, lerp, mirrorBody, partOf, reach, sub, type Body, type Grips, type JointKey, type Part, type Pose, type Stance, type Vec, type View } from './rig'
 
 export interface Frame {
   pose: Pose
@@ -51,6 +51,10 @@ export interface Motion {
    * yetişemediği sürece havadadır.
    */
   jump?: { up: number; down: number }
+  /** Yer değiştiren gövde (burpee, ayı yürüyüşü): kök nokta, pozdaki shift (öne) ve drop (aşağı) kadar kayar */
+  travel?: boolean
+  /** Hızlı hareket: köşe yumuşatması, gecikme ve ayağın yere alışma süresi kısalır */
+  quick?: boolean
   /** Gövde yatay: uzak uzuvlar yukarı kaydırılmaz */
   lying?: boolean
   /** Sırayla iki yana çalışır: bir turda iki tekrar vardır */
@@ -77,10 +81,13 @@ const SOFT = 0.045
 const KERNEL = [[-1.6, 0.11], [-0.8, 0.24], [0, 0.3], [0.8, 0.24], [1.6, 0.11]] as const
 /** Ayağın temas noktasına alışma süresi, saniye. Savrulan ayağın hızı tek ve yumuşak bir tepe çizsin diye uzundur. */
 const BLEND = 0.34
+/** Hızlı harekette bu sürelerin çarpanı */
+const QUICK = 0.38
+const pace = (m: Motion) => (m.quick ? QUICK : 1)
 
 interface Channel { values: number[]; slopes: number[]; lag: number }
 type ChannelKey =
-  | 'torso' | 'spine' | 'head' | 'clavicle' | 'sway' | 'flare' | 'farFlare' | 'shift' | 'drop' | 'depth' | 'twist'
+  | 'torso' | 'spine' | 'head' | 'clavicle' | 'sway' | 'flare' | 'farFlare' | 'shift' | 'drop' | 'depth' | 'twist' | 'step' | 'rise'
   | 'shoulder' | 'elbow' | 'hand' | 'hip' | 'knee' | 'foot'
   | 'farShoulder' | 'farElbow' | 'farHand' | 'farHip' | 'farKnee' | 'farFoot'
 interface Track { times: number[]; duration: number; channels: Record<ChannelKey, Channel>; fixedHand: { near: boolean; far: boolean } }
@@ -149,6 +156,8 @@ function trackOf(m: Motion): Track {
       drop: channel((p) => p.drop),
       depth: channel((p) => p.depth),
       twist: channel((p) => p.twist),
+      step: channel((p) => p.step),
+      rise: channel((p) => p.rise),
       head: channel((p) => chest(p) + p.neck, LAG.head),
       shoulder: channel((p) => p.shoulder, fixedHand.near ? 0 : LAG.shoulder),
       elbow: channel((p) => p.elbow, fixedHand.near ? 0 : LAG.elbow),
@@ -187,7 +196,9 @@ function poseAt(m: Motion, time: number): Pose {
   const track = trackOf(m)
   const read = (k: ChannelKey) => {
     const c = track.channels[k]
-    return KERNEL.reduce((sum, [o, w]) => sum + w * valueAt(track, c, wrap(time - c.lag + o * SOFT, track.duration)), 0)
+    // Basan ayağın yeri yumuşatılmaz: yerdeyken kaymasın
+    if (k === 'step' || k === 'rise') return valueAt(track, c, time)
+    return KERNEL.reduce((sum, [o, w]) => sum + w * valueAt(track, c, wrap(time - (c.lag - o * SOFT) * pace(m), track.duration)), 0)
   }
   const [torso, spine] = [read('torso'), read('spine')]
   const chest = m.view === 'side' ? torso + spine : 0
@@ -196,7 +207,7 @@ function poseAt(m: Motion, time: number): Pose {
   const [fs, fe, fh, fhip, fk, ff] = [read('farShoulder'), read('farElbow'), read('farHand'), read('farHip'), read('farKnee'), read('farFoot')]
   return {
     torso, spine, clavicle: read('clavicle'), neck: read('head') - chest,
-    sway: read('sway'), flare: read('flare'), farFlare: read('farFlare'), shift: read('shift'), drop: read('drop'), depth: read('depth'), twist: read('twist'),
+    sway: read('sway'), flare: read('flare'), farFlare: read('farFlare'), shift: read('shift'), drop: read('drop'), depth: read('depth'), twist: read('twist'), step: read('step'), rise: read('rise'),
     shoulder, elbow, wrist: track.fixedHand.near ? hand - shoulder - elbow + chest : hand,
     hip, knee, ankle: foot - hip + pelvis + knee,
     farShoulder: fs, farElbow: fe, farWrist: track.fixedHand.far ? fh - fs - fe + chest : fh,
@@ -204,14 +215,19 @@ function poseAt(m: Motion, time: number): Pose {
   }
 }
 
+/** Kök noktanın o andaki yeri */
+export const rootAt = (m: Motion, p: Pose, lift = 0): Vec =>
+  ({ x: m.root.at.x + (m.travel ? p.shift : 0), y: m.root.at.y + (m.travel ? p.drop : 0) - lift })
+
 function placed(m: Motion, p: Pose, lift = 0): Body {
   if (m.view === 'stand') return buildStand(p, m.stance!)
   if (m.view === 'sit') return buildSit(p)
+  if (m.view === 'quarter') return buildQuarter(p)
   if (m.view === 'front') return buildFront(p, m.grips!)
   if (m.view === 'tilt') return buildTilt(p, sub(m.root.at, partOf(buildTilt(p), m.root.part)))
   const far = m.lying ? FAR_LYING : FAR
   const raw = buildBody(p, m.view, undefined, far)
-  return buildBody(p, m.view, sub({ x: m.root.at.x, y: m.root.at.y - lift }, partOf(raw, m.root.part)), far)
+  return buildBody(p, m.view, sub(rootAt(m, p, lift), partOf(raw, m.root.part)), far)
 }
 
 const GRAVITY = 981
@@ -244,14 +260,14 @@ function gripAt(m: Motion, c: Contact, time: number): number {
     const length = (m.frames[i]!.hold ?? 0) + m.frames[i]!.move
     const into = wrap(time - start, duration)
     if (into <= length + 1e-9) return 1
-    const t = Math.max(0, 1 - Math.min(into - length, duration - into) / BLEND)
+    const t = Math.max(0, 1 - Math.min(into - length, duration - into) / (BLEND * pace(m)))
     best = Math.max(best, t * t * (3 - 2 * t))
   }
   return best
 }
 
 export const mirrored = (m: Motion) =>
-  m.view !== 'side' && (!m.stance || m.stance.near.x === -m.stance.far.x) && m.frames.every(({ pose: p }) =>
+  (m.view === 'back' || m.view === 'stand' || m.view === 'front') && (!m.stance || m.stance.near.x === -m.stance.far.x) && m.frames.every(({ pose: p }) =>
     p.sway === 0 && p.shift === 0 && p.twist === 0 && p.flare === p.farFlare &&
     (['shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle'] as const).every((k) =>
       p[k] === p[`far${k[0]!.toUpperCase()}${k.slice(1)}` as JointKey]))
@@ -266,33 +282,42 @@ export interface Sample {
   planted: { near: number; far: number }
   /** Zıplarken kök noktanın yerden yüksekliği */
   lift: number
+  /** Kök noktanın olması gereken yer */
+  root: Vec
 }
 
 export function sample(m: Motion, seconds: number): Sample {
   const duration = durationOf(m)
   const time = wrap(seconds, duration)
   const lift = liftAt(m, time)
-  let body = placed(m, poseAt(m, time), lift)
+  const now = poseAt(m, time)
+  let body = placed(m, now, lift)
 
   const pinned: Part[] = m.view === 'front' ? [m.root.part, 'hand', 'farHand'] : [m.root.part]
   // Havadayken parmak ucu yere yatmaz
   const flat = Math.max(0, 1 - lift / 5)
-  const planted = { near: m.root.part === 'ball' ? flat : 0, far: m.root.part === 'farBall' || m.jump ? flat : 0 }
+  const planted = { near: m.root.part === 'ball' ? flat : 0, far: m.root.part === 'farBall' || (m.jump && m.root.part === 'ball') ? flat : 0 }
   const targets = contactTargets(m)
   ;(m.contacts ?? []).forEach((c, i) => {
     const grip = gripAt(m, c, time)
     if (grip === 0) return
-    const [now, target] = [partOf(body, c.part), targets[i]!]
-    body = reach(body, c.part, { x: lerp(now.x, target.x, grip), y: lerp(now.y, target.y, grip) })
+    const [free, target] = [partOf(body, c.part), targets[i]!]
+    body = reach(body, c.part, { x: lerp(free.x, target.x, grip), y: lerp(free.y, target.y, grip) })
     if (grip === 1) pinned.push(c.part)
     if (c.part === 'ball') planted.near = Math.max(planted.near, grip)
     if (c.part === 'farBall') planted.far = Math.max(planted.far, grip)
   })
+  if (m.quick && m.ground && m.view === 'side') {
+    // Hızla geçen ayak yere yaklaşınca parmaklar esner, yere girmez
+    const near = (y: number) => { const t = Math.max(0, Math.min(1, 1 + y / 9)); return t * t * (3 - 2 * t) }
+    planted.near = Math.max(planted.near, near(body.near.leg.ball.y))
+    planted.far = Math.max(planted.far, near(body.far.leg.ball.y))
+  }
   // Arkadan görünümde sol yan, sağın birebir aynasıdır.
   if (mirrored(m) && m.view !== 'front') body = mirrorBody(body)
   // İnerken nefes alınır, yükselirken verilir.
   const breath = Math.sin((time / duration) * Math.PI * 2)
-  return { body, breath, pinned, planted, lift }
+  return { body, breath, pinned, planted, lift, root: rootAt(m, now, lift) }
 }
 
 /** Kontrol için üç an: başlangıç, yolun ortası, en zor poz. */

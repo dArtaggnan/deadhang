@@ -24,15 +24,20 @@
  *   drop      kalçanın ayakta duruştan (94 cm) aşağı inmesi, cm
  *   depth     kalçanın geriye gitmesi, cm
  *   torso     öne eğim, sway yana eğim
+ *   step      ayakların `stance` yerinden dışa açılması, cm (jumping jack)
+ *   rise      bileğin yerden yükselmesi, cm: ilk 6 cm topuğun kalkmasıdır, fazlasında ayak havadadır
  *
  * `sit`: oturan kişiye çaprazdan bakılır (russian twist). Kalça yerde, ayaklar havada sabittir:
  *   torso     geriye yatış (-), twist göğsün kalçaya göre dönmesi (+ yakın yana); birleşik eller biraz daha fazla döner
+ *
+ * `quarter`: ayakta duran kişiye çaprazdan bakılır (kol çevirme). Ayaklar yerde sabittir:
+ *   shoulder  kolun yana kalkması (0 aşağı, 90 yatay), flare öne (+) ve arkaya (-) gitmesi
  *
  * `tilt`: yan yatan kişiye önden bakılır (yan plank). Bütün gövde sway kadar yana yatar; yakın kol dirsekten
  * yere basar, önkol izleyene doğru uzanır.
  */
 export interface Vec { x: number; y: number }
-export type View = 'side' | 'back' | 'front' | 'stand' | 'tilt' | 'sit'
+export type View = 'side' | 'back' | 'front' | 'stand' | 'tilt' | 'sit' | 'quarter'
 
 export const BONE = {
   torso: 50, neckBase: 56, upperArm: 30, forearm: 27, thigh: 44, shin: 43,
@@ -48,7 +53,7 @@ export const FAR_LYING: Vec = { x: 4, y: 0 }
 export interface Pose {
   torso: number; spine: number; neck: number; clavicle: number
   sway: number; flare: number; farFlare: number
-  shift: number; drop: number; depth: number; twist: number
+  shift: number; drop: number; depth: number; twist: number; step: number; rise: number
   shoulder: number; elbow: number; wrist: number
   hip: number; knee: number; ankle: number
   farShoulder: number; farElbow: number; farWrist: number
@@ -61,22 +66,22 @@ const ARM = { shoulder: [-75, 190], elbow: [0, 150], wrist: [-85, 100] } as cons
 const LEG = { hip: [-32, 140], knee: [0, 150], ankle: [-60, 45] } as const
 export const LIMITS: Record<JointKey, readonly [number, number]> = {
   torso: [-180, 200], spine: [-35, 60], neck: [-60, 60], clavicle: [-10, 35],
-  shift: [-45, 45], drop: [0, 85], depth: [0, 50], twist: [-50, 50],
-  sway: [-20, 80], flare: [0, 95], farFlare: [0, 95],
+  shift: [-45, 45], drop: [-30, 85], depth: [0, 50], twist: [-50, 50], step: [0, 40], rise: [0, 30],
+  sway: [-20, 80], flare: [-40, 95], farFlare: [-40, 95],
   ...ARM, ...LEG,
   farShoulder: ARM.shoulder, farElbow: ARM.elbow, farWrist: ARM.wrist,
   farHip: LEG.hip, farKnee: LEG.knee, farAnkle: LEG.ankle,
 }
 
 type Side = Partial<Record<'shoulder' | 'elbow' | 'wrist' | 'hip' | 'knee' | 'ankle', number>>
-type PoseInput = Partial<Pick<Pose, 'torso' | 'spine' | 'neck' | 'clavicle' | 'sway' | 'flare' | 'farFlare' | 'shift' | 'drop' | 'depth' | 'twist'>> & Side & { far?: Side }
+type PoseInput = Partial<Pick<Pose, 'torso' | 'spine' | 'neck' | 'clavicle' | 'sway' | 'flare' | 'farFlare' | 'shift' | 'drop' | 'depth' | 'twist' | 'step' | 'rise'>> & Side & { far?: Side }
 
 /** Yazılmayan açılar 0'dır; `far` verilmeyen uzuv yakın uzuvla aynı durur. */
 export function pose({ far = {}, ...p }: PoseInput): Pose {
   const n = { shoulder: 0, elbow: 0, wrist: 0, hip: 0, knee: 0, ankle: 0, ...p }
   const f = { ...n, ...far }
   return {
-    torso: 0, spine: 0, neck: 0, clavicle: 0, sway: 0, flare: 0, farFlare: n.flare ?? 0, shift: 0, drop: 0, depth: 0, twist: 0, ...n,
+    torso: 0, spine: 0, neck: 0, clavicle: 0, sway: 0, flare: 0, farFlare: n.flare ?? 0, shift: 0, drop: 0, depth: 0, twist: 0, step: 0, rise: 0, ...n,
     farShoulder: f.shoulder, farElbow: f.elbow, farWrist: f.wrist,
     farHip: f.hip, farKnee: f.knee, farAnkle: f.ankle,
   }
@@ -117,10 +122,10 @@ export interface Body {
   /** Başın mutlak eğimi */
   head: number
   /** Yalnızca ayakta önden görünüm: kalçanın yolu */
-  path?: { shift: number; drop: number; depth: number; twist: number }
+  path?: { shift: number; drop: number; depth: number; twist: number; step: number; rise: number }
   near: { arm: Arm; leg: Leg }
   far: { arm: Arm; leg: Leg }
-  /** Yalnızca çaprazdan görünümler (`front`, `sit`): üç boyutlu eklemler */
+  /** Yalnızca çaprazdan görünümler (`front`, `sit`, `quarter`): üç boyutlu eklemler */
   solid?: Solid
 }
 
@@ -222,19 +227,22 @@ export interface Stance {
   clasp?: { x: number; y: number; z: number }
 }
 const STAND = 94
+/** Parmak ucu yerdeyken topuğun kalkabileceği yükseklik */
+export const HEEL = 6
 export function buildStand(p: Pose, stance: Stance): Body {
   const [lean, tilt] = [p.torso * RAD, p.sway * RAD]
   const hip = [p.shift, -(STAND - p.drop), -p.depth] as const
   const chest = [hip[0] + 49 * Math.sin(tilt), hip[1] - 49 * Math.cos(lean) * Math.cos(tilt), hip[2] + 49 * Math.sin(lean)] as const
   const side = (s: 1 | -1) => {
-    const { x, turn } = s === 1 ? stance.near : stance.far
+    const { x: spot, turn } = s === 1 ? stance.near : stance.far
+    const x = spot + s * p.step
     const t = turn * RAD
     const l = bend3(
-      [hip[0] + s * BONE.hipHalf, hip[1], hip[2]], [x, -FOOT.sole, 0], BONE.thigh, BONE.shin,
+      [hip[0] + s * BONE.hipHalf, hip[1], hip[2]], [x, -FOOT.sole - p.rise, 0], BONE.thigh, BONE.shin,
       [s * Math.sin(t), 0, Math.cos(t)], s,
     )
     const leg: Leg = {
-      hip: l.from, knee: l.mid, ankle: l.to, ball: { x: x + s * FOOT.ball * Math.sin(t), y: 0 }, a1: l.a1, a2: l.a2, foot: turn, s, deep: l.deep,
+      hip: l.from, knee: l.mid, ankle: l.to, ball: { x: x + s * FOOT.ball * Math.sin(t), y: -Math.max(0, p.rise - HEEL) }, a1: l.a1, a2: l.a2, foot: turn, s, deep: l.deep,
     }
     const c = p.clavicle * RAD
     const [w, rise] = [s * BONE.clavicle * Math.cos(c), BONE.clavicle * Math.sin(c)]
@@ -248,7 +256,7 @@ export function buildStand(p: Pose, stance: Stance): Body {
   }
   return {
     view: 'stand', hip: { x: hip[0], y: hip[1] }, torso: p.torso, spine: p.sway, head: p.neck, near: side(1), far: side(-1),
-    path: { shift: p.shift, drop: p.drop, depth: p.depth, twist: 0 },
+    path: { shift: p.shift, drop: p.drop, depth: p.depth, twist: 0, step: p.step, rise: p.rise },
   }
 }
 
@@ -390,6 +398,43 @@ export function buildSit(p: Pose): Body {
 /** Oturan gövdenin sabit kalça noktası, ekranda */
 export const SEAT_HIP: Vec = { x: seeFront([0, -SEAT.hip, 0])[0], y: seeFront([0, -SEAT.hip, 0])[1] }
 
+/** Çaprazdan ayakta duruş: ayakların orta çizgiden uzaklığı, omuzdan bileğe uzanan kol boyu */
+const POST = { hip: 94.2, foot: 11, arm: 56.7 } as const
+export function buildQuarter(p: Pose): Body {
+  const lean = p.torso * RAD
+  const hip: Point3 = [0, -POST.hip, 0]
+  const chest: Point3 = [0, hip[1] - 49 * Math.cos(lean), 49 * Math.sin(lean)]
+  const xy = (q: Point3): Vec => ({ x: q[0], y: q[1] })
+  const make = (s: 1 | -1) => {
+    const near = s === 1
+    const [raise, fore] = [((near ? p.shoulder : p.farShoulder) - 90) * RAD, (near ? p.flare : p.farFlare) * RAD]
+    // Kol kalkarken omuz da biraz yükselir
+    const S: Point3 = [s * BONE.clavicle, chest[1] - 3 * Math.sin(raise), chest[2] + 2 * Math.sin(fore)]
+    const dir = [s * Math.cos(raise) * Math.cos(fore), -Math.sin(raise), Math.cos(raise) * Math.sin(fore)] as const
+    const T: Point3 = [S[0] + dir[0] * POST.arm, S[1] + dir[1] * POST.arm, S[2] + dir[2] * POST.arm]
+    const pole = seeFront([0, 0.6, -0.8])
+    const shoulder = seeFront(S)
+    const arm = arm3(shoulder, seeFront(T), pole, -s)
+    const l = bend3(seeFront([s * BONE.hipHalf, hip[1], 0]), seeFront([s * POST.foot, -FOOT.sole, 0]), BONE.thigh, BONE.shin, seeFront([s * 0.2, 0, 1]), -s)
+    const [z, az] = [l.deep.z, arm.deep!.z]
+    const leg: Leg = { hip: l.from, knee: l.mid, ankle: l.to, ball: xy(seeFront([s * (POST.foot + 3), 0, FOOT.ball])), a1: l.a1, a2: l.a2, foot: 90, s: -s, deep: l.deep }
+    const point = (q: Vec, d: number): Point3 => [q.x, q.y, d]
+    const solid: SolidSide = {
+      shoulder, elbow: point(arm.elbow, az[1]), wrist: point(arm.wrist, az[2]), pole,
+      hip: point(l.from, z[0]), knee: point(l.mid, z[1]), ankle: point(l.to, z[2]),
+    }
+    return { arm, leg, solid }
+  }
+  const [n, f] = [make(1), make(-1)]
+  const pelvis = seeFront(hip)
+  const back = seeFront([0, Math.sin(lean), -Math.cos(lean)])
+  return {
+    view: 'quarter', hip: xy(pelvis), torso: p.torso, spine: 0, head: p.neck, near: { arm: n.arm, leg: n.leg }, far: { arm: f.arm, leg: f.leg },
+    solid: { hip: pelvis, chest: seeFront(chest), back, side: seeFront([1, 0, 0]), twist: 0, calf: seeFront([0, 0, -1]), near: n.solid, far: f.solid },
+  }
+}
+export const POST_HIP: Vec = { x: seeFront([0, -POST.hip, 0])[0], y: seeFront([0, -POST.hip, 0])[1] }
+
 /** İki kemikli ters kinematik: kemik boyları sabit, eklem yalnızca doğru yöne bükülür. */
 function twoBone(from: Vec, to: Vec, l1: number, l2: number, bend: 1 | -1, s: number) {
   const dx = s * (to.x - from.x)
@@ -473,6 +518,10 @@ export function anglesOf(b: Body): Pose {
       far: { elbow: flex(b.far.arm), knee: flex(b.far.leg) },
     })
   }
+  if (b.view === 'quarter') {
+    const flex = (l: Leg | Arm) => l.deep!.flex
+    return pose({ torso: b.torso, neck: b.head, elbow: flex(b.near.arm), knee: flex(b.near.leg), far: { elbow: flex(b.far.arm), knee: flex(b.far.leg) } })
+  }
   if (b.view === 'tilt') return pose({ sway: b.spine, neck: b.head })
   if (b.view === 'stand') {
     const flex = (l: Leg | Arm) => l.deep?.flex ?? l.a2 - l.a1
@@ -490,7 +539,7 @@ export function anglesOf(b: Body): Pose {
   const [hip, knee, ankle] = leg(b.near.leg)
   const [farHip, farKnee, farAnkle] = leg(b.far.leg)
   return {
-    torso: b.torso, spine: b.spine, neck: b.head - chest, clavicle: 0, sway: 0, flare: 0, farFlare: 0, shift: 0, drop: 0, depth: 0, twist: 0,
+    torso: b.torso, spine: b.spine, neck: b.head - chest, clavicle: 0, sway: 0, flare: 0, farFlare: 0, shift: 0, drop: 0, depth: 0, twist: 0, step: 0, rise: 0,
     shoulder, elbow, wrist, hip, knee, ankle, farShoulder, farElbow, farWrist, farHip, farKnee, farAnkle,
   }
 }

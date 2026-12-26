@@ -80,6 +80,4 @@ export function MoveDetail({ id }: { id: string }) {
   )
 }
 
-/** Henüz eklenmemiş hareketler bağlantısız yazılır. */
-const Alternative = ({ id }: { id: string }) =>
-  exerciseById(id) ? <a href={`#/hareketler/${id}`}>{exerciseName(id)}</a> : <>{exerciseName(id)}</>
+const Alternative = ({ id }: { id: string }) => <a href={`#/hareketler/${id}`}>{exerciseName(id)}</a>

@@ -577,10 +577,127 @@ export const EXERCISES: Exercise[] = [
     mistakes: ['Sallanarak hız almak', 'Omuzları gevşek bırakmak'],
     easier: 'asili-diz-cekme', harder: 'l-sit', motion: MOTIONS['asili-bacak-kaldirma'],
   },
+  {
+    id: 'superman', name: 'Superman', nameEn: 'Superman', category: 'core', difficulty: 1, equipment: 'none', measure: 'reps',
+    primary: ['lowerBack', 'glutes'], secondary: ['hamstrings', 'rearDelt'],
+    steps: [
+      'Yüzüstü uzan, kollarını başının üstünde ileri uzat.',
+      'Kalçanı ve belini sıkarak göğsünü, kollarını ve bacaklarını birlikte kaldır.',
+      'Bakışın yerde, kısa bir an bekle.',
+      'Yavaşça yere in.',
+    ],
+    mistakes: ['Başı geriye atıp boynu sıkıştırmak', 'Savrularak hızla kalkmak'],
+    easier: 'bird-dog', harder: 'hollow-hold', motion: MOTIONS.superman,
+  },
+  {
+    id: 'l-sit', name: 'L-sit', nameEn: 'L-sit', category: 'core', difficulty: 4, equipment: 'parallel', measure: 'seconds',
+    primary: ['abs', 'hipFlexor'], secondary: ['quads', 'triceps'],
+    steps: [
+      'Paralel barı veya sağlam alçak tutamakları kavra, kollarını düz tut.',
+      'Omuzlarını aşağı bastırarak kalçanı yerden kaldır.',
+      'Bacaklarını düz ve yere paralel uzat.',
+      'Sakin nefesle bekle.',
+    ],
+    mistakes: ['Omuzların kulaklara yükselmesi', 'Dizlerin bükülmesi veya bacakların düşmesi'],
+    easier: 'hollow-hold', harder: 'tuck-planche', motion: MOTIONS['l-sit'],
+  },
+  {
+    id: 'tuck-planche', name: 'Tuck planche', nameEn: 'Tuck planche', category: 'core', difficulty: 5, equipment: 'none', measure: 'seconds',
+    primary: ['frontDelt', 'abs'], secondary: ['triceps', 'chest'],
+    steps: [
+      'Ellerini yere koy, dizlerini göğsüne çek ve kollarını düz tut.',
+      'Omuzlarını ellerinin önüne taşı.',
+      'Ayaklarını yerden kaldır, kalçanı omuz hizasına getir.',
+      'Yeri iterek sırtını hafif yuvarla ve bekle.',
+    ],
+    mistakes: ['Omuzları öne taşımadan kalkmaya çalışmak', 'Dirseklerin bükülmesi'],
+    easier: 'l-sit', harder: null, motion: MOTIONS['tuck-planche'],
+  },
+  {
+    id: 'jumping-jack', name: 'Jumping jack', nameEn: 'Jumping jack', category: 'cardio', difficulty: 1, equipment: 'none', measure: 'reps',
+    primary: ['calves', 'frontDelt'], secondary: ['quads', 'glutes'],
+    steps: [
+      'Ayakların bitişik, kolların yanında dik dur.',
+      'Zıplarken ayaklarını yana aç, kollarını başının üstüne kaldır.',
+      'Dizlerini hafif bükerek yumuşak in.',
+      'Zıplayarak ilk duruşa dön.',
+    ],
+    mistakes: ['Topukların üstüne sert inmek', 'Kolları yarım kaldırmak'],
+    easier: null, harder: 'high-knees', motion: MOTIONS['jumping-jack'],
+  },
+  {
+    id: 'high-knees', name: 'High knees', nameEn: 'High knees', category: 'cardio', difficulty: 2, equipment: 'none', measure: 'seconds',
+    primary: ['hipFlexor', 'quads'], secondary: ['calves', 'abs'],
+    steps: [
+      'Dik dur, ayaklarını kalça genişliğinde aç.',
+      'Yerinde koşarken dizlerini sırayla kalça hizasına kaldır.',
+      'Kollarını bacaklarına çapraz çalıştır.',
+      'Ayak ucunun üstüne hafifçe bas.',
+    ],
+    mistakes: ['Gövdeyi geriye yatırmak', 'Dizleri alçakta bırakmak'],
+    easier: 'jumping-jack', harder: 'mountain-climber', motion: MOTIONS['high-knees'],
+  },
+  {
+    id: 'mountain-climber', name: 'Mountain climber', nameEn: 'Mountain climber', category: 'cardio', difficulty: 2, equipment: 'none', measure: 'seconds',
+    primary: ['abs', 'hipFlexor'], secondary: ['frontDelt', 'quads'],
+    steps: [
+      'Şınav duruşuna geç, ellerin omuzlarının altında olsun.',
+      'Bir dizini göğsüne çek.',
+      'Ayaklarını havada değiştir, öbür dizini çek.',
+      'Omuzların ellerinin üstünde, ritmi koru.',
+    ],
+    mistakes: ['Kalçayı havaya dikmek', 'Omuzların geriye kaçması'],
+    easier: 'high-knees', harder: 'burpee', motion: MOTIONS['mountain-climber'],
+  },
+  {
+    id: 'burpee', name: 'Burpee', nameEn: 'Burpee', category: 'cardio', difficulty: 3, equipment: 'none', measure: 'reps',
+    primary: ['quads', 'chest'], secondary: ['glutes', 'frontDelt', 'calves'],
+    steps: [
+      'Çömel ve ellerini ayaklarının önünde yere koy.',
+      'Ayaklarını geri atıp şınav duruşuna geç.',
+      'Ayaklarını ellerine doğru geri topla.',
+      'Kollarını uzatarak zıpla, dizlerini bükerek in.',
+    ],
+    mistakes: ['Şınav duruşunda belin çukurlaşması', 'Dizler düzken sert inmek'],
+    easier: 'mountain-climber', harder: null, motion: MOTIONS.burpee,
+  },
+  {
+    id: 'bear-crawl', name: 'Bear crawl', nameEn: 'Bear crawl', category: 'cardio', difficulty: 2, equipment: 'none', measure: 'seconds',
+    primary: ['abs', 'frontDelt'], secondary: ['quads', 'triceps'],
+    steps: [
+      'Ellerin omuzlarının, dizlerin kalçanın altında dur.',
+      'Dizlerini yerden birkaç santim kaldır, sırtını düz tut.',
+      'Çapraz el ve ayağınla küçük adımlar at.',
+      'Birkaç adım ileri, sonra geri yürü.',
+    ],
+    mistakes: ['Kalçayı yukarı dikmek', 'Büyük adımlarla gövdeyi sallamak'],
+    easier: 'bird-dog', harder: 'mountain-climber', motion: MOTIONS['bear-crawl'],
+  },
+  {
+    id: 'kol-cevirme', name: 'Kol çevirme', nameEn: 'Arm circles', category: 'mobility', difficulty: 1, equipment: 'none', measure: 'reps',
+    primary: ['frontDelt', 'rearDelt'], secondary: ['traps'],
+    steps: [
+      'Dik dur, kollarını yana omuz hizasına aç.',
+      'Ellerinle öne doğru küçük daireler çiz.',
+      'Daireleri rahat olduğun kadar büyüt.',
+      'Yarısında yönü değiştir.',
+    ],
+    mistakes: ['Omuzları kulaklara çekmek', 'Beli çukurlaştırarak sallanmak'],
+    easier: null, harder: 'scapular-pull-up', motion: MOTIONS['kol-cevirme'],
+  },
+  {
+    id: 'bilek-isinmasi', name: 'Bilek ısınması', nameEn: 'Wrist rocks', category: 'mobility', difficulty: 1, equipment: 'none', measure: 'reps',
+    primary: ['forearm'], secondary: ['frontDelt'],
+    steps: [
+      'Emekleme duruşuna geç, avuçların yerde ve parmakların önde olsun.',
+      'Dirseklerin düz, omuzlarını yavaşça ellerinin önüne kaydır.',
+      'Bileğinde hafif bir gerilme hissedince dur.',
+      'Geriye kayarak ağırlığı bileklerinden al.',
+    ],
+    mistakes: ['Acıya rağmen zorlamak', 'Avuç içini yerden kaldırmak'],
+    easier: null, harder: 'bear-crawl', motion: MOTIONS['bilek-isinmasi'],
+  },
 ]
 
-/** 4. aşamada eklenecek hareketlerden, şimdiden alternatif olarak geçenler. */
-const UPCOMING: Record<string, string> = { 'tuck-planche': 'Tuck planche', 'l-sit': 'L-sit' }
-
 export const exerciseById = (id: string) => EXERCISES.find((e) => e.id === id)
-export const exerciseName = (id: string) => exerciseById(id)?.name ?? UPCOMING[id]
+export const exerciseName = (id: string) => exerciseById(id)?.name
