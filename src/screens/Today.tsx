@@ -33,24 +33,33 @@ export function Today({ today }: { today: Day }) {
   const done = list.filter((p) => p.done).length
 
   return (
-    <main className="page today">
-      <header className="today-head">
-        <div>
-          <p>{dateFormat.format(fromDay(today))}</p>
-          <h1>{WEEKDAYS[weekdayOf(today)]}</h1>
+    <>
+      <header className="hero today-hero">
+        <div className="hero-row">
+          <div>
+            <p>{dateFormat.format(fromDay(today))}</p>
+            <h1>{WEEKDAYS[weekdayOf(today)]}</h1>
+          </div>
+          <a className="icon-button" href="#/ayarlar" aria-label="Ayarlar">
+            <Icon name="settings" />
+          </a>
         </div>
-        <a className="icon-button" href="#/ayarlar" aria-label="Ayarlar">
-          <Icon name="settings" />
-        </a>
+        {list.length > 0 && (
+          <div className="day-bar">
+            <div aria-hidden="true">
+              {list.map((p) => (
+                <span key={p.goal.id}><i style={{ transform: `scaleX(${p.ratio})` }} /></span>
+              ))}
+            </div>
+            <p>{done} / {list.length} hedef tamam</p>
+          </div>
+        )}
       </header>
-
+      <main className="page">
       {data && list.length > 0 && (
         <>
           <div className="section-head">
             <h2>Hedefler</h2>
-            <span>
-              {done} / {list.length} tamam
-            </span>
             <a href="#/hedefler">Düzenle</a>
           </div>
           <ul className="goals">
@@ -87,7 +96,8 @@ export function Today({ today }: { today: Day }) {
           onClose={() => setSheet(null)}
         />
       )}
-    </main>
+      </main>
+    </>
   )
 }
 
@@ -100,10 +110,8 @@ function GoalRow({ progress, onAdd, onOpen }: {
   return (
     <li className={done ? 'goal done' : 'goal'}>
       <button className="goal-info" onClick={() => onOpen(false)} aria-label={`${goal.name} kayıtlarını aç`}>
-        <span className="goal-name">
-          {goal.name}
-          {done && <Icon name="check" />}
-        </span>
+        <span className="goal-icon"><Icon name={done ? 'check' : goal.kind} /></span>
+        <span className="goal-name">{goal.name}</span>
         <span className="goal-total">
           <b>{formatNumber(total)}</b> / {formatNumber(target)} {goal.unit}
         </span>

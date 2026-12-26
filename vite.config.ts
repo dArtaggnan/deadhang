@@ -22,8 +22,8 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/deadhang/',
         scope: '/deadhang/',
-        background_color: '#171615',
-        theme_color: '#171615',
+        background_color: '#1b1918',
+        theme_color: '#1b1918',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

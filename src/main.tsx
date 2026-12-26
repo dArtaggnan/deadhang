@@ -6,6 +6,7 @@ import '@fontsource/barlow/600.css'
 import '@fontsource/barlow-condensed/600.css'
 import './styles/tokens.css'
 import './styles/app.css'
+import './styles/figure.css'
 import { App } from './App'
 import { applyTheme, readTheme } from './theme'
 

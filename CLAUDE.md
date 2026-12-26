@@ -26,6 +26,8 @@ Sekmeler ancak ekranları hazır olunca görünür.
 ### Komutlar
 - `npm run dev`, `npm test`, `npm run build`, `npm run e2e`
 - `npm run icons`: ikonları `scripts/icon.svg` dosyasından üretir.
+- `node scripts/poses.mjs [hareket]`: her hareketin başlangıç, orta ve bitiş pozunu `e2e/shots/pozlar-*.png` olarak çeker (önce `npm run build` ve `npm run preview -- --port 4173`).
+- `node scripts/solve-pose.mjs`: el/ayak yerinden eklem açısı bulan yazım yardımcısı.
 
 ## Veri kuralları
 - Gün, cihazın yerel tarihine göre `YYYY-MM-DD` metnidir. `toISOString()` ile gün hesaplama (UTC'ye kayar).
@@ -39,16 +41,21 @@ Sekmeler ancak ekranları hazır olunca görünür.
 
 ## Tasarım
 - Doğal kırmızı, siyah ve gri. Neon, parlama, renk geçişi, cam efekti yok. Renkler `src/styles/tokens.css` içinde.
+- Logo bara asılmış "D" harfidir. Logoda insan figürü kullanılmaz (kullanıcı istemedi).
+- Her ekranın üstünde siyah alan (`.hero`) var; iPhone durum çubuğu (`black-translucent`) onun üstünde durur.
 - Kırmızı ilerlemeyi ve ana eylemi gösterir, süs için kullanılmaz.
 - Yazı tipi Barlow, sayılar ve başlıklar Barlow Condensed; paketle gelir, internet gerekmez.
 - Önce iPhone: tek elle kullanım, dokunma alanı en az 48 px, giriş alanlarında yazı en az 16 px (iOS yakınlaştırmasın).
 - Kaçırılan gün veya eksik hedef için suçlayıcı metin yok.
 
-## Animasyon (2. aşamadan itibaren)
-- Figür gri, yüzsüz, atletik kaslı bir insan; vücut geliştirici kadar iri değil. İnce çizgi çöp adam değil, ortak iskeletin üstüne giydirilmiş gövde.
-- Pozlar veri dosyasında yalnızca eklem açılarıdır; ara kareler hesaplanır.
-- Uzuv boyu sabit, temas eden el/ayak kaymaz, eklem ters bükülmez. Üçü de her harekette otomatik test edilir.
-- Çalışan kas doğal kırmızıyla vurgulanır. `prefers-reduced-motion` ayarına uyulur.
+## Animasyon
+- Figür gri, yüzsüz, atletik kaslı bir insan; vücut geliştirici kadar iri değil. Ortak iskeletin üstüne giydirilmiş gövde.
+- `src/skeleton/rig.ts` iskelet, açı tanımları, eklem sınırları ve ters kinematik; `motion.ts` ara kareler ve temas; `body.ts` gövde ve kas şekilleri; `Figure.tsx` oynatıcı.
+- Pozlar `src/data/motions.ts` içinde yalnızca eklem açılarıdır. Yeni hareket: açıları yaz, `root` ve `contacts` ile sabit noktaları belirt, testleri çalıştır, üç pozun görüntüsüne **gözle bak**.
+- Uzuv boyu sabit, temas eden el/ayak kaymaz, eklem ters bükülmez, zemine batmaz, kareler arası sıçrama olmaz. Hepsi `skeleton.test.ts` ile her harekette denetlenir.
+- Ana kas kırmızı, yardımcı kas soluk kırmızı. Yalnızca görünen figürler çalışır (IntersectionObserver).
+- `prefers-reduced-motion` açıksa en zor pozda sabit durur; kullanıcı isterse oynatır.
+- Önizleme: `#/onizleme`, sabit pozlar: `#/onizleme/pozlar`.
 
 ## Tuzaklar
 - `useEffect(() => window.scrollTo(...))` yazma: Chromium'da Promise döner, React onu temizleme işlevi sanıp çöker. Gövdeyi süslü parantezle yaz.

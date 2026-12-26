@@ -1,10 +1,14 @@
 import { useEffect } from 'react'
 import { ToastProvider } from './components/Toast'
+import { hasTabs, Tabs } from './components/Tabs'
 import { UpdateBanner } from './components/UpdateBanner'
 import { useRoute } from './router'
 import { GoalForm } from './screens/GoalForm'
 import { Goals } from './screens/Goals'
+import { MoveDetail } from './screens/MoveDetail'
+import { Moves } from './screens/Moves'
 import { NewGoal } from './screens/NewGoal'
+import { Preview } from './screens/Preview'
 import { Settings } from './screens/Settings'
 import { Today } from './screens/Today'
 import { useToday } from './useToday'
@@ -19,6 +23,8 @@ export function App() {
 
   const [, section, id, preset] = route.split('/')
   let screen = <Today today={today} />
+  if (section === 'hareketler') screen = id ? <MoveDetail key={id} id={id} /> : <Moves />
+  if (section === 'onizleme') screen = <Preview still={id === 'pozlar'} />
   if (section === 'ayarlar') screen = <Settings today={today} />
   if (section === 'hedefler') {
     if (!id) screen = <Goals today={today} />
@@ -31,6 +37,7 @@ export function App() {
     <ToastProvider>
       <UpdateBanner />
       {screen}
+      {hasTabs(route) && <Tabs route={route} />}
     </ToastProvider>
   )
 }

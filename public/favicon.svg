@@ -1,21 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#1c1a19"/>
-  <!-- bar -->
-  <rect x="0" y="82" width="512" height="26" fill="#a32b22"/>
-  <!-- asılı, yüzsüz gri figür -->
-  <g fill="#b9b4ae">
-    <!-- kollar: ön kol, sonra üst kol -->
-    <path d="M154 92 L182 92 Q190 130 186 166 L212 224 L186 246 Q158 200 158 168 Q150 128 154 92 Z"/>
-    <path d="M358 92 L330 92 Q322 130 326 166 L300 224 L326 246 Q354 200 354 168 Q362 128 358 92 Z"/>
-    <rect x="148" y="74" width="40" height="42" rx="12"/>
-    <rect x="324" y="74" width="40" height="42" rx="12"/>
-    <!-- baş ve boyun -->
-    <ellipse cx="256" cy="160" rx="25" ry="31"/>
-    <path d="M242 184 H270 L276 214 H236 Z"/>
-    <!-- gövde: geniş sırt, dar bel -->
-    <path d="M188 214 Q256 196 324 214 Q328 262 300 304 Q292 322 296 344 L298 360 L214 360 L216 344 Q220 322 212 304 Q184 262 188 214 Z"/>
-    <!-- bacaklar -->
-    <path d="M213 352 H253 L250 404 Q250 432 244 462 L226 462 Q220 432 220 408 Q208 380 213 352 Z"/>
-    <path d="M299 352 H259 L262 404 Q262 432 268 462 L286 462 Q292 432 292 408 Q304 380 299 352 Z"/>
-  </g>
+  <!-- Bara asılmış D: bar solda harfin önünden, sağda arkasından geçer. -->
+  <defs>
+    <clipPath id="sag"><path d="M200 150H512V256H200Z"/></clipPath>
+    <path id="d" fill-rule="evenodd" d="M126 100H240A158 158 0 0 1 240 416H126ZM192 166V350H240A92 92 0 0 0 240 166Z"/>
+  </defs>
+  <rect width="512" height="512" fill="#1b1918"/>
+  <rect y="180" width="512" height="40" fill="#c4bfba"/>
+  <use href="#d" clip-path="url(#sag)" fill="none" stroke="#1b1918" stroke-width="28"/>
+  <use href="#d" fill="#b0342a"/>
+  <path d="M112 166H192V234H112Z" fill="#1b1918"/>
+  <path d="M0 180H200V220H0Z" fill="#c4bfba"/>
 </svg>

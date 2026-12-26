@@ -1,6 +1,12 @@
 :root {
   color-scheme: light;
   --bg: #ebeae9;
+  --hero: #1b1918;
+  --on-hero: #f3f1ef;
+  --hero-muted: #aca6a0;
+  --hero-track: #403c39;
+  --strong: #1b1a19;
+  --on-strong: #ffffff;
   --surface: #f8f7f6;
   --press: #dddbd9;
   --track: #d5d2cf;
@@ -26,6 +32,10 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #171615;
+  --hero: #0e0d0d;
+  --hero-track: #38342f;
+  --strong: #dedad6;
+  --on-strong: #1b1a19;
   --surface: #232120;
   --press: #383533;
   --track: #3d3a37;
@@ -46,6 +56,10 @@
   :root:not([data-theme]) {
     color-scheme: dark;
     --bg: #171615;
+    --hero: #0e0d0d;
+    --hero-track: #38342f;
+    --strong: #dedad6;
+    --on-strong: #1b1a19;
     --surface: #232120;
     --press: #383533;
     --track: #3d3a37;

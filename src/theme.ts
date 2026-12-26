@@ -11,7 +11,7 @@ export function applyTheme(theme: Theme) {
   const root = document.documentElement
   if (theme === 'system') delete root.dataset.theme
   else root.dataset.theme = theme
-  const color = getComputedStyle(root).getPropertyValue('--bg').trim()
+  const color = getComputedStyle(root).getPropertyValue('--hero').trim()
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
 }
 

@@ -108,13 +108,13 @@ test('dokunma alanları en az 48 px, yatay taşma yok', async ({ page }) => {
   await addGoal(page, 'Yürüyüş (adım)')
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 700 })
-    for (const route of ['#/', '#/hedefler', '#/hedefler/yeni', '#/hedefler/yeni/water', '#/ayarlar']) {
+    for (const route of ['#/', '#/hedefler', '#/hedefler/yeni', '#/hedefler/yeni/water', '#/ayarlar', '#/hareketler', '#/hareketler/sinav', '#/onizleme']) {
       await page.goto(route)
       await page.waitForTimeout(100)
       const problems = await page.evaluate(() => {
         const out: string[] = []
         if (document.documentElement.scrollWidth > innerWidth) out.push('yatay taşma')
-        for (const el of document.querySelectorAll('main button, main a')) {
+        for (const el of document.querySelectorAll('button, a')) {
           const r = el.getBoundingClientRect()
           if (r.height < 47.5) out.push(`${el.textContent}: ${r.height}`)
         }
@@ -123,4 +123,13 @@ test('dokunma alanları en az 48 px, yatay taşma yok', async ({ page }) => {
       expect(problems, `${route} ${width}px`).toEqual([])
     }
   }
+})
+
+test('bildirim başka ekrana geçince kapanır', async ({ page }) => {
+  await addGoal(page, 'Su')
+  await page.getByRole('button', { name: 'Su +250 ml' }).click()
+  await expect(page.locator('.toast')).toBeVisible()
+  await page.waitForTimeout(600)
+  await page.getByRole('link', { name: 'Hareketler' }).click()
+  await expect(page.locator('.toast')).toHaveCount(0, { timeout: 1000 })
 })
