@@ -43,10 +43,10 @@ export interface Pose {
 export type JointKey = keyof Pose
 
 /** Eklem sınırları; negatif diz veya dirsek "ters bükülme" demektir. */
-const ARM = { shoulder: [-75, 190], elbow: [0, 150], wrist: [-80, 100] } as const
+const ARM = { shoulder: [-75, 190], elbow: [0, 150], wrist: [-85, 100] } as const
 const LEG = { hip: [-30, 140], knee: [0, 150], ankle: [-60, 45] } as const
 export const LIMITS: Record<JointKey, readonly [number, number]> = {
-  torso: [-180, 180], spine: [-35, 60], neck: [-60, 60], clavicle: [-10, 35],
+  torso: [-180, 200], spine: [-35, 60], neck: [-60, 60], clavicle: [-10, 35],
   sway: [-20, 20], flare: [0, 95], farFlare: [0, 95],
   ...ARM, ...LEG,
   farShoulder: ARM.shoulder, farElbow: ARM.elbow, farWrist: ARM.wrist,
@@ -233,7 +233,7 @@ function twoBone(from: Vec, to: Vec, l1: number, l2: number, bend: 1 | -1, s: nu
 }
 
 /** `hands`: iki elin ortası; arkadan görünümde gövdenin yana kaymasını önler. */
-export type Part = 'hip' | 'shoulder' | 'hands' | 'hand' | 'elbow' | 'knee' | 'ball' | 'farHand' | 'farElbow' | 'farBall'
+export type Part = 'hip' | 'shoulder' | 'hands' | 'hand' | 'elbow' | 'knee' | 'ankle' | 'ball' | 'farHand' | 'farElbow' | 'farAnkle' | 'farBall'
 
 export function partOf(body: Body, part: Part): Vec {
   switch (part) {
@@ -246,25 +246,32 @@ export function partOf(body: Body, part: Part): Vec {
     case 'hand': return body.near.arm.wrist
     case 'elbow': return body.near.arm.elbow
     case 'knee': return body.near.leg.knee
+    case 'ankle': return body.near.leg.ankle
     case 'ball': return body.near.leg.ball
     case 'farHand': return body.far.arm.wrist
     case 'farElbow': return body.far.arm.elbow
+    case 'farAnkle': return body.far.leg.ankle
     case 'farBall': return body.far.leg.ball
   }
 }
+
+/** a açısının, `near` açısına en yakın eşi: baş aşağı duruşta uzuv 360 derece dönmüş görünmesin */
+const unwrap = (a: number, near: number) => a + 360 * Math.round((near - a) / 360)
 
 /** Uzvu, ucu hedefe değecek şekilde yeniden çözer; el ve ayağın duruşu korunur. */
 export function reach(body: Body, part: Part, target: Vec): Body {
   const side = part.startsWith('far') ? 'far' : 'near'
   const { arm, leg } = body[side]
   if (part === 'hand' || part === 'farHand') {
-    const { a1, flex } = twoBone(arm.shoulder, target, BONE.upperArm, BONE.forearm, 1, arm.s)
+    const { a1: line, flex } = twoBone(arm.shoulder, target, BONE.upperArm, BONE.forearm, 1, arm.s)
+    const a1 = unwrap(line, arm.a1)
     const next = makeArm(arm.shoulder, 0, a1, flex, arm.hand - (a1 + flex), arm.s)
     return { ...body, [side]: { arm: next, leg } }
   }
-  if (part === 'ball' || part === 'farBall') {
-    const ankle = add(target, sub(leg.ankle, leg.ball))
-    const { a1, flex } = twoBone(leg.hip, ankle, BONE.thigh, BONE.shin, -1, leg.s)
+  if (part === 'ball' || part === 'farBall' || part === 'ankle' || part === 'farAnkle') {
+    const ankle = part.endsWith('nkle') ? target : add(target, sub(leg.ankle, leg.ball))
+    const { a1: line, flex } = twoBone(leg.hip, ankle, BONE.thigh, BONE.shin, -1, leg.s)
+    const a1 = unwrap(line, leg.a1)
     const next = makeLeg(leg.hip, 0, a1, flex, leg.foot - (a1 - flex) - 90, leg.s, body.view)
     return { ...body, [side]: { arm, leg: next } }
   }

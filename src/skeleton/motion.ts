@@ -1,3 +1,4 @@
+import type { HandKind } from './hands'
 import { BONE, buildBody, buildFront, FAR, FAR_LYING, lerp, mirrorBody, partOf, reach, sub, type Body, type Grips, type JointKey, type Part, type Pose, type Vec, type View } from './rig'
 
 export interface Frame {
@@ -18,10 +19,12 @@ export interface Contact {
 
 /**
  * wall: x'ten sağa duvar. bench: x ile x+w arasında, üst yüzeyi `top` yüksekliğinde sehpa.
- * rail: üst yüzeyi `top` yüksekliğinde paralel bar.
+ * rail: üst yüzeyi `top` yüksekliğinde iki paralel bar; biri gövdenin arkasında, biri önünde.
+ * barEnd: ucundan görülen barfiks barı; merkezi (x, top), direği gövdenin arkasında.
  */
 export type Prop =
   | { kind: 'wall'; x: number }
+  | { kind: 'barEnd'; x: number; top: number }
   | { kind: 'bench' | 'rail'; x: number; w: number; top: number }
 
 export interface Motion {
@@ -32,7 +35,7 @@ export interface Motion {
   contacts?: Contact[]
   /** En zor poz: ekran görüntülerinde "bitiş", listede küçük resim */
   peak: number
-  hand: 'fist' | 'flat' | 'relaxed'
+  hand: HandKind
   /** Zemin çizilsin mi */
   ground?: boolean
   /** Barfiks barının yüksekliği */

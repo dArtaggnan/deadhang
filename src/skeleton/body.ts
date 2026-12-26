@@ -4,10 +4,11 @@
  * Noktalar [kemik boyunca, öne] biçiminde, cm cinsindendir.
  */
 import { circle, onBone, smooth, type Pt } from './draw'
+import { HANDS, type HandKind } from './hands'
 import type { Muscle } from './muscles'
 import { add, along, FOOT, lerp, spinePoint, type Arm, type Body, type Leg, type Vec } from './rig'
 
-export type Tone = 'skin' | 'belly' | 'short' | 'shoe'
+export type Tone = 'skin' | 'belly' | 'short' | 'shoe' | 'crease'
 export interface Shape { d: string; tone: Tone; muscle?: Muscle }
 /** Aynı gruptaki parçalar tek siluet gibi çizilir; gruplar arasında ince boşluk kalır. */
 export interface Group { id: string; far: boolean; shapes: Shape[] }
@@ -30,9 +31,6 @@ const S = {
   calf: [[4, -3.2], [9, -6.2], [16, -6.6], [24, -4.6], [31, -2.8], [24, -1], [14, -0.4], [7, -0.8]],
   shinFront: [[6, 3.4], [14, 3.6], [25, 2.7], [33, 1.4], [24, 0.8], [13, 1.2]],
   knee: [[-3.5, 4.4], [0, 6.2], [4, 4.6], [3, 2], [-2.5, 2]],
-  fist: [[-1, 3], [4, 4.6], [8.5, 3.8], [9.5, 0], [8, -3.8], [3, -4], [-1, -2.7]],
-  flatHand: [[-2, 3.4], [5, 3.2], [13, 0.6], [17, -1.4], [17, -3.2], [6, -3.8], [-3, -3.6]],
-  relaxedHand: [[-1, 2.7], [5, 3.9], [10, 3.2], [15, 1.8], [16, -0.4], [10, -2.6], [4, -3.2], [-1, -2.6]],
 } satisfies Record<string, Pt[]>
 
 const TORSO = {
@@ -56,12 +54,35 @@ const HEAD: Pt[] = [
   [-9, 1.4], [-6.6, -3.4], [-4, -7.4], [0.6, -9.8], [6, -9.3], [10.4, -5.8],
 ]
 
-function sideArm(arm: Arm, hand: 'fist' | 'flat' | 'relaxed'): Shape[] {
+/** Yuvarlak uçlu parmak; uca yakın ek noktalar kavisin köşelenmesini önler */
+function finger(p: Vec, q: Vec, r1: number, r2: number): string {
+  const len = Math.max(Math.hypot(q.x - p.x, q.y - p.y), 0.01)
+  const [ux, uy] = [(q.x - p.x) / len, (q.y - p.y) / len]
+  const at = (t: number, r: number, turn: number): Vec => {
+    const [u, v] = [t * len + Math.cos(turn) * r, Math.sin(turn) * r]
+    return { x: p.x + ux * u - uy * v, y: p.y + uy * u + ux * v }
+  }
+  const cap = [-90, -45, 0, 45, 90].map((d) => (d * Math.PI) / 180)
+  const side = (v: 1 | -1, t: number) => at(t, lerp(r1, r2, t), (v * Math.PI) / 2)
+  return smooth([side(-1, 0.4), side(-1, 0.85), ...cap.map((d) => at(1, r2, d)), side(1, 0.85), side(1, 0.4), ...cap.map((d) => at(0, r1, d + Math.PI))])
+}
+
+/** Bilekten başlayan el: önce avuç, üstüne parmaklar ve aralarındaki çizgiler. */
+function handShapes(wrist: Vec, angle: number, kind: HandKind, s = 1): Shape[] {
+  const { palm, fingers, creases = [], curled } = HANDS[kind]
+  const at = ([u, v]: Pt) => along(wrist, angle, u, v, s)
+  return [
+    { d: smooth(palm.map(at)), tone: 'skin' },
+    ...fingers.map(([p, q, a, b]): Shape => ({ d: finger(at(p), at(q), a, b), tone: curled ? 'belly' : 'skin' })),
+    ...creases.map(([p, q]): Shape => ({ d: limb(at(p), at(q), 0.24, 0.24), tone: 'crease' })),
+  ]
+}
+
+function sideArm(arm: Arm, hand: HandKind): Shape[] {
   const upper = (p: Pt[]) => smooth(onBone(arm.shoulder, arm.a1, p))
   const lower = (p: Pt[]) => smooth(onBone(arm.elbow, arm.a2, p))
-  const shape = { fist: S.fist, flat: S.flatHand, relaxed: S.relaxedHand }[hand]
   return [
-    { d: smooth(onBone(arm.wrist, arm.hand, shape)), tone: 'skin' },
+    ...handShapes(arm.wrist, arm.hand, hand),
     { d: upper(S.upperArm), tone: 'skin' },
     { d: circle(arm.shoulder, 6.2), tone: 'skin' },
     { d: circle(arm.elbow, 4.6), tone: 'skin' },
@@ -148,17 +169,16 @@ const B = {
   calfOut: [[4, 3], [9, 5.7], [15, 5.5], [22, 3], [24, 1.2], [14, 0.6], [7, 0.8]],
   calfIn: [[4, -3], [10, -5.4], [17, -5.1], [25, -2.6], [26, -1], [15, -0.5], [7, -0.7]],
   foot: [[-2, 3.4], [4, 4.6], [10, 5], [16, 3.6], [18, 0], [16, -3.4], [10, -4.2], [4, -3.8], [-2, -3.2]],
-  fist: [[-2, 3], [2, 5], [7, 5], [9, 2], [9, -2], [7, -4.6], [2, -4.6], [-2, -3]],
 } satisfies Record<string, Pt[]>
 
-function backArm(arm: Arm): Shape[] {
+function backArm(arm: Arm, hand: HandKind): Shape[] {
   const upper = (p: Pt[]) => smooth(onBone(arm.shoulder, arm.a1, p.map(([u, v]) => [u, -v] as Pt), arm.s))
   const lower = (p: Pt[]) => smooth(onBone(arm.elbow, arm.a2, p.map(([u, v]) => [u, -v] as Pt), arm.s))
   return [
     { d: upper(B.upperArm), tone: 'skin' },
     { d: circle(arm.elbow, 4.8), tone: 'skin' },
     { d: lower(B.forearm), tone: 'skin' },
-    { d: smooth(onBone(arm.wrist, arm.hand, B.fist, arm.s)), tone: 'skin' },
+    ...handShapes(arm.wrist, arm.hand, hand, arm.s),
     { d: lower(B.forearmOut), tone: 'belly', muscle: 'forearm' },
     { d: lower(B.forearmIn), tone: 'belly', muscle: 'forearm' },
     { d: upper(B.biceps), tone: 'belly', muscle: 'biceps' },
@@ -274,7 +294,7 @@ function frontArm(arm: Arm): Shape[] {
   const lower = (p: Pt[]) => smooth(onBone(arm.elbow, arm.a2, p.map(([u, v]) => [u * k2, v] as Pt), arm.s))
   const palm: Vec = { x: arm.wrist.x, y: 0 }
   return [
-    { d: oval(palm, [[-5.4, 0], [-5.8, -2.4], [-3.6, -5], [0, -6.4], [3.6, -5], [5.8, -2.4], [5.4, 0], [0, 0.2]]), tone: 'skin' },
+    ...handShapes(palm, 180, 'front', -arm.s),
     { d: lower(B.forearm), tone: 'skin' },
     { d: circle(arm.elbow, 4.8), tone: 'skin' },
     { d: upper(B.upperArm), tone: 'skin' },
@@ -300,13 +320,13 @@ function frontHead(b: Body): Shape[] {
 }
 
 /** Arkadan öne doğru sıralı çizim grupları. Sıra ve parça sayısı her karede aynıdır. */
-export function drawBody(b: Body, opts: { breath?: number; hand?: 'fist' | 'flat' | 'relaxed'; planted?: { near: number; far: number } } = {}): Group[] {
+export function drawBody(b: Body, opts: { breath?: number; hand?: HandKind; planted?: { near: number; far: number } } = {}): Group[] {
   const { breath = 0, hand = 'relaxed', planted = { near: 0, far: 0 } } = opts
   if (b.view === 'back') {
     return [
       {
         id: 'body', far: false,
-        shapes: [...backLeg(b.far.leg), ...backLeg(b.near.leg), ...backArm(b.far.arm), ...backArm(b.near.arm), ...backTorso(b)],
+        shapes: [...backLeg(b.far.leg), ...backLeg(b.near.leg), ...backArm(b.far.arm, hand), ...backArm(b.near.arm, hand), ...backTorso(b)],
       },
     ]
   }

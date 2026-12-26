@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { drawBody, type Group } from './body'
 import { durationOf, sample, type Motion } from './motion'
 import type { Muscle } from './muscles'
+import { FAR } from './rig'
 
 const ASPECT = 4 / 3
 const PAD = 9
@@ -34,6 +35,7 @@ export function viewBoxOf(m: Motion) {
   if (m.ground) y1 = Math.max(y1, 4)
   for (const p of m.props ?? []) {
     if (p.kind === 'wall') { x1 = Math.max(x1, p.x + WALL.face + WALL.w); continue }
+    if (p.kind === 'barEnd') { y0 = Math.min(y0, -p.top - 5); continue }
     x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + p.w); y0 = Math.min(y0, -p.top)
   }
   if (m.bar !== undefined) y0 = Math.min(y0, m.bar - 6)
@@ -48,27 +50,36 @@ export function viewBoxOf(m: Motion) {
   return box
 }
 
-export interface PropRect { className: string; x: number; y: number; width: number; height: number }
+export interface PropRect { className: string; x: number; y: number; width: number; height: number; rx?: number }
 
-/** Zemin dışındaki nesneler; figürün arkasına çizilir. */
-export function propRects(m: Motion): PropRect[] {
+/** Zemin dışındaki nesneler. back: figürün arkasında; mid: gövdenin önünde, yakın kolun arkasında; top: en önde. */
+export function propRects(m: Motion): Record<'back' | 'mid' | 'top', PropRect[]> {
   const box = viewBoxOf(m)
-  const rects: PropRect[] = []
-  if (m.bar !== undefined) rects.push({ className: 'prop-bar', x: box.x, y: m.bar - 2.2, width: box.w, height: 4.4 })
+  const back: PropRect[] = [], mid: PropRect[] = [], top: PropRect[] = []
+  if (m.bar !== undefined) back.push({ className: 'prop-bar', x: box.x, y: m.bar - 2.2, width: box.w, height: 4.4 })
   const floor = m.ground ? 0 : box.y + box.h
+  /** Tabla ve iki ayak */
+  const table = (to: PropRect[], x: number, y: number, w: number, slab: number, leg: number, inset: number, far = false) => {
+    for (const lx of [x + inset, x + w - inset - leg]) {
+      to.push({ className: far ? 'prop-far' : to === mid ? 'prop-near' : 'prop-leg', x: lx, y: y + slab, width: leg, height: floor - y - slab })
+    }
+    to.push({ className: far ? 'prop-far' : 'prop-bar', x, y, width: w, height: slab, rx: Math.min(slab / 2, 2) })
+  }
   for (const p of m.props ?? []) {
     if (p.kind === 'wall') {
-      rects.push({ className: 'prop-leg', x: p.x, y: box.y, width: WALL.face, height: floor - box.y })
-      rects.push({ className: 'prop-bar', x: p.x + WALL.face, y: box.y, width: WALL.w, height: floor - box.y })
-      continue
+      back.push({ className: 'prop-leg', x: p.x, y: box.y, width: WALL.face, height: floor - box.y })
+      back.push({ className: 'prop-bar', x: p.x + WALL.face, y: box.y, width: WALL.w, height: floor - box.y })
+    } else if (p.kind === 'bench') {
+      table(back, p.x, -p.top, p.w, 7, 5, 4)
+    } else if (p.kind === 'rail') {
+      table(back, p.x + FAR.x, -p.top + FAR.y, p.w, 4.4, 4.4, 6, true)
+      table(mid, p.x, -p.top, p.w, 4.4, 4.4, 6)
+    } else {
+      back.push({ className: 'prop-far', x: p.x - 2.2 + FAR.x, y: -p.top + FAR.y, width: 4.4, height: floor + p.top - FAR.y })
+      top.push({ className: 'prop-bar-end', x: p.x - 2.5, y: -p.top - 2.5, width: 5, height: 5, rx: 2.5 })
     }
-    const [slab, leg, inset] = p.kind === 'bench' ? [7, 5, 4] : [4.4, 4.4, 10]
-    for (const x of [p.x + inset, p.x + p.w - inset - leg]) {
-      rects.push({ className: 'prop-leg', x, y: -p.top + slab, width: leg, height: floor + p.top - slab })
-    }
-    rects.push({ className: 'prop-bar', x: p.x, y: -p.top, width: p.w, height: slab })
   }
-  return rects
+  return { back, mid, top }
 }
 
 export function groupsAt(m: Motion, seconds: number): Group[] {
@@ -94,6 +105,7 @@ export function Figure({ motion, primary, secondary = [], label, speed = 1, play
   const start = at ?? 0
   const groups = useMemo(() => groupsAt(motion, start), [motion, start])
   const box = viewBoxOf(motion)
+  const props = propRects(motion)
 
   useEffect(() => {
     const root = svg.current
@@ -131,19 +143,23 @@ export function Figure({ motion, primary, secondary = [], label, speed = 1, play
 
   return (
     <svg ref={svg} className="figure" viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label={label}>
-      {propRects(motion).map((r, i) => <rect key={i} {...r} />)}
+      {props.back.map((r, i) => <rect key={i} {...r} />)}
       {groups.map((g) => (
-        <g key={g.id} className={g.far ? 'far' : undefined}>
-          <path data-edge="" className="edge" d={edgeOf(g)} />
-          {g.shapes.map((s, i) => (
-            <path key={i} data-shape="" className={s.tone + tone(s.muscle)} d={s.d} />
-          ))}
-        </g>
+        <Fragment key={g.id}>
+          {g.id === 'arm' && props.mid.map((r, i) => <rect key={i} {...r} />)}
+          <g className={g.far ? 'far' : undefined}>
+            <path data-edge="" className="edge" d={edgeOf(g)} />
+            {g.shapes.map((s, i) => (
+              <path key={i} data-shape="" className={s.tone + tone(s.muscle)} d={s.d} />
+            ))}
+          </g>
+        </Fragment>
       ))}
+      {props.top.map((r, i) => <rect key={i} {...r} />)}
       {motion.ground && <rect className="prop-ground" x={box.x} y={0} width={box.w} height={3} />}
     </svg>
   )
 }
 
-const edgeOf = (g: Group) => g.shapes.filter((s) => s.tone !== 'belly').map((s) => s.d).join('')
+const edgeOf = (g: Group) => g.shapes.filter((s) => s.tone !== 'belly' && s.tone !== 'crease').map((s) => s.d).join('')
 

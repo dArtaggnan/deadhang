@@ -31,7 +31,8 @@ export const GOAL_PRESETS: GoalPreset[] = [
   // Yerde tam gövdeyle yapılan şınavlar; duvar, eğimli, diz ve pike isteyene kalır
   { key: 'pushup', label: 'Şınav', kind: 'movement', name: 'Şınav', unit: 'tekrar', target: 50, quickAdds: [10, 5],
     exerciseIds: ['sinav', 'genis-sinav', 'elmas-sinav', 'decline-sinav', 'archer-sinav'] },
-  { key: 'pullup', label: 'Barfiks', kind: 'movement', name: 'Barfiks', unit: 'tekrar', target: 20, quickAdds: [5, 1], exerciseIds: ['barfiks'] },
+  { key: 'pullup', label: 'Barfiks', kind: 'movement', name: 'Barfiks', unit: 'tekrar', target: 20, quickAdds: [5, 1],
+    exerciseIds: ['barfiks', 'chin-up', 'genis-barfiks', 'l-sit-barfiks', 'archer-barfiks'] },
   { key: 'movement', label: 'Başka hareket', kind: 'movement', name: '', unit: 'tekrar', target: null, quickAdds: [10] },
   { key: 'custom', label: 'Kendi hedefim', kind: 'custom', name: '', unit: '', target: null, quickAdds: [1] },
 ]

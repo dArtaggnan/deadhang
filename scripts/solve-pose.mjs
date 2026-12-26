@@ -58,10 +58,10 @@ squat('sq-iniş', -13, 76, { torso: 28, spine: -3 })
 squat('sq-dip', -22, 47, { torso: 41, spine: -4 })
 squat('sq-çıkış', -17, 67, { torso: 38, spine: -4 })
 
-const hang = (name, drop, clavicle, legs = 1) =>
+const hang = (name, drop, clavicle, legs = 1, x = 40) =>
   solve(name, {
     hip: { x: 0, y: drop + 49 + BONE.clavicle * sin(clavicle) }, view: 'back', hand: 180,
-    base: { clavicle, shoulder: 150, elbow: 20, hip: legs }, targets: [['hand', 40, 0], ['farHand', -40, 0]],
+    base: { clavicle, shoulder: 150, elbow: 20, hip: legs }, targets: [['hand', x, 0], ['farHand', -x, 0]],
   })
 hang('bar-asılı', 51.6, 24)
 hang('bar-kürek', 49.5, 12)
@@ -153,3 +153,65 @@ const front = (name, height, x = 0) => {
 front('genis-0', 54.6); front('genis-1', 41); front('genis-2', 25); front('genis-3', 38)
 front('elmas-0', 57); front('elmas-1', 43); front('elmas-2', 27); front('elmas-3', 40)
 front('archer-0', 50.5); front('archer-1', 38, 11); front('archer-2', 24.5, 21.5); front('archer-3', 36, 12)
+
+// --- 4. aşama, 2. grup ---
+console.log('\n2. grup')
+/** Pseudo planche: eller bel hizasında, parmaklar ayaklara dönük; omuz ellerin çok önünde kalır */
+const lean = (name, height, foot, spine, neck) => {
+  const h = { x: 103, y: -4 }
+  const off = ballFrom(zero, foot)
+  const s = { x: -off.x + Math.sqrt(bodyLength ** 2 - (height + off.y) ** 2), y: -height }
+  press(name, { h, hand: -90, foot, spine, neck, arm: Math.hypot(s.x - h.x, s.y - h.y) })
+}
+lean('pseudo-0', 57, 22, 6, -12); lean('pseudo-1', 46, 20, 3, -13); lean('pseudo-2', 32, 18, 0, -14); lean('pseudo-3', 43, 20, 2, -10)
+
+/** Amuda duruş: el sabit, topuklar duvarda */
+const stand = (name, spine) => {
+  const s = { x: 4, y: -4 - 56.7 }
+  const torso = 183 - spine / 2
+  const c = 183 * Math.PI / 180
+  const hip = { x: s.x - 50 * Math.sin(c), y: s.y + 50 * Math.cos(c) }
+  solve(name, { hip, base: { torso, spine, neck: -22 }, hand: 90, foot: -118, farFoot: -118, targets: [['hand', 0, -4], ['farHand', 4, -4], ['ankle', 12, -198.2], ['farAnkle', 16, -198.2]] })
+}
+stand('amuda-0', -5); stand('amuda-1', -2)
+
+/** Kollar düz: yükselme yalnızca kürek kemiklerinden */
+const shrug = (name, clavicle, x = 32, arm = 56.85) =>
+  hang(name, Math.sqrt(arm ** 2 - (x - BONE.clavicle * cos(clavicle)) ** 2), clavicle, 1, x)
+shrug('dead-0', 28, 27); shrug('dead-1', 25, 27)
+shrug('scap-0', 30); shrug('scap-1', 14); shrug('scap-2', -8); shrug('scap-3', 12)
+for (const [n, d, c] of [['0', 40.6, 22], ['1', 36.5, 10], ['2', 27, 2], ['3', 13, -4], ['4', 27, 5]]) hang('genis-b' + n, d, c, 1, 57)
+
+/** Yandan asılma: bilek (0,0), omuz ve gövde eğimi elle */
+const up = (name, x, y, torso, neck, legs) => dip(name, { x, y }, torso, zero, { neck, ...legs }, 180)
+const chinLegs = { hip: 6, knee: 24, ankle: -28 }
+up('chin-0', -2, 56.2, 2, -4, chinLegs)
+up('chin-1', -7, 44, -4, -2, { hip: 8, knee: 28, ankle: -28 })
+up('chin-2', -13, 28, -10, 2, { hip: 12, knee: 34, ankle: -28 })
+up('chin-3', -16.5, 12, -12, 4, { hip: 14, knee: 36, ankle: -28 })
+up('chin-4', -13, 29, -9, 0, { hip: 12, knee: 32, ankle: -28 })
+const l = (torso, drop = 0) => ({ hip: 90 + torso - drop, knee: 3, ankle: -30 })
+up('lsit-0', -6, 55.9, -4, -2, l(-4, 4))
+up('lsit-1', -9, 44, -8, 0, l(-8, 1))
+up('lsit-2', -14, 28, -12, 4, l(-12))
+up('lsit-3', -17, 13, -14, 6, l(-14))
+up('lsit-4', -14, 29, -12, 3, l(-12, 1))
+
+/** Avustralya barfiksi: topuk pivot, gövde düz; omuz-bilek uzaklığı verilir */
+const heel = { x: 0, y: -8.7 }
+const at = (t, u, v = 0) => ({ x: heel.x - u * cos(t) + v * sin(t), y: heel.y - u * sin(t) - v * cos(t) })
+const rail = at(33.5, 126, 15.5)
+const grip = { x: rail.x - 0.6, y: rail.y + 5.2 }
+console.log('bar', rail)
+const row = (name, t, arm) => {
+  if (arm) { let [a, b] = [2, 33]; for (let i = 0; i < 50; i++) { t = (a + b) / 2; const s = at(t, 137); if (Math.hypot(s.x - grip.x, s.y - grip.y) > arm) a = t; else b = t } }
+  solve(name, { hip: at(t, 87), base: { torso: t - 90, neck: 6 }, foot: 150, hand: 180, targets: [['hand', grip.x, grip.y], ['farHand', grip.x, grip.y]] })
+}
+row('row-0', 0, 56.2); row('row-1', 0, 41); row('row-2', 33.5); row('row-3', 0, 38)
+
+/** Archer: bir kol çeker, öbürü düz kalır. cx: gövdenin yana kayması */
+const bow = (name, cx, drop, clavicle, legs) => {
+  const G = 54
+  solve(name, { hip: { x: cx, y: drop + 49 + BONE.clavicle * sin(clavicle) }, view: 'back', hand: 180, base: { clavicle, shoulder: 150, elbow: 20, ...legs }, targets: [['hand', G, 0], ['farHand', -G, 0]] })
+}
+bow('bow-0', 0, 44, 20, { hip: 1 }); bow('bow-1', 11, 33, 6, { hip: 1.5 }); bow('bow-2', 20, 14.5, -3, { hip: 2 }); bow('bow-3', 12.4, 31, 4, { hip: 1.5 })

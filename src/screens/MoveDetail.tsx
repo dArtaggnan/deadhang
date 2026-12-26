@@ -71,7 +71,7 @@ export function MoveDetail({ id }: { id: string }) {
             <h2>Alternatifler</h2>
             <dl className="alternatives">
               <div><dt>Daha kolay</dt><dd>{e.easier ? <Alternative id={e.easier} /> : 'Bu, en kolay basamak'}</dd></div>
-              <div><dt>Daha zor</dt><dd><Alternative id={e.harder} /></dd></div>
+              <div><dt>Daha zor</dt><dd>{e.harder ? <Alternative id={e.harder} /> : 'Bu, en zor basamak'}</dd></div>
             </dl>
           </section>
         </div>

@@ -89,7 +89,7 @@ describe.each(EXERCISES.map((e) => [e.name, e.motion] as const))('%s', (_name, m
     const slow = speed.map((v) => v < Math.max(...speed) * 0.1)
     const stops = slow.filter((v, i) => v && !slow[(i - 1 + slow.length) % slow.length]).length
     const turns = m.frames.filter((f) => f.hold).length
-    expect(turns).toBeLessThanOrEqual(m.view === 'front' && !mirrored(m) ? 4 : 2) // iki yana çalışan harekette iki tur
+    expect(turns).toBeLessThanOrEqual(m.view !== 'side' && !mirrored(m) ? 4 : 2) // iki yana çalışan harekette iki tur
     expect(stops).toBeLessThanOrEqual(turns)
     expect(slow.filter(Boolean).length / FPS, 'duran süre').toBeLessThan(0.375 * turns)
   })

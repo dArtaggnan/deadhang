@@ -21,7 +21,8 @@ export interface Exercise {
   mistakes: [string, string]
   /** null: daha kolay bir basamağı yok */
   easier: string | null
-  harder: string
+  /** null: daha zor bir basamağı yok */
+  harder: string | null
   motion: Motion
 }
 
@@ -159,6 +160,89 @@ export const EXERCISES: Exercise[] = [
     easier: 'bench-dip', harder: 'pseudo-planche-sinav', motion: MOTIONS['paralel-dip'],
   },
   {
+    id: 'pseudo-planche-sinav', name: 'Pseudo planche şınav', nameEn: 'Pseudo planche push-up', category: 'push', difficulty: 5, equipment: 'none', measure: 'reps',
+    primary: ['chest', 'frontDelt'], secondary: ['triceps', 'abs'],
+    steps: [
+      'Şınav pozisyonunda ellerini bel hizasına al, parmaklarını yana veya ayaklarına çevir.',
+      'Omuzlarını ellerinin önüne taşı, karnını ve kalçanı sık.',
+      'Bu eğimi bozmadan göğsünü yere yaklaştır.',
+      'Omuzların önde kalarak kolların uzayana kadar it.',
+    ],
+    mistakes: ['İtişte omuzları geriye kaçırmak', 'Belin çukurlaşması'],
+    easier: 'archer-sinav', harder: 'tuck-planche', motion: MOTIONS['pseudo-planche-sinav'],
+  },
+  {
+    id: 'amuda-durus', name: 'Duvarda amuda duruş', nameEn: 'Wall handstand hold', category: 'push', difficulty: 4, equipment: 'none', measure: 'seconds',
+    primary: ['frontDelt', 'traps'], secondary: ['triceps', 'abs'],
+    steps: [
+      'Ellerini duvardan yaklaşık bir karış uzağa, omuz genişliğinde yere koy.',
+      'Bir bacağını savurarak ayaklarını duvara çık; sırtın duvara dönük olsun.',
+      'Yeri iterek omuzlarını kulaklarına doğru yükselt, karnını sık.',
+      'Süre bitince bacaklarını tek tek ve kontrollü indir.',
+    ],
+    mistakes: ['Belin fazla çukurlaşması', 'Dirseklerin bükülmesi'],
+    easier: 'pike-sinav', harder: 'pseudo-planche-sinav', motion: MOTIONS['amuda-durus'],
+  },
+  {
+    id: 'dead-hang', name: 'Dead hang', nameEn: 'Dead hang', category: 'pull', difficulty: 1, equipment: 'bar', measure: 'seconds',
+    primary: ['forearm', 'lats'], secondary: ['rearDelt'],
+    steps: [
+      'Barı omuz genişliğinde, avuçların karşıya bakacak şekilde kavra.',
+      'Ayaklarını yerden kes, kollarını tamamen uzat.',
+      'Sallanmadan asılı kal ve düzenli nefes al.',
+    ],
+    mistakes: ['Barı yalnızca parmak uçlarıyla tutmak', 'Nefesi tutmak'],
+    easier: null, harder: 'scapular-pull-up', motion: MOTIONS['dead-hang'],
+  },
+  {
+    id: 'scapular-pull-up', name: 'Scapular pull-up', nameEn: 'Scapular pull-up', category: 'pull', difficulty: 2, equipment: 'bar', measure: 'reps',
+    primary: ['traps', 'lats'], secondary: ['forearm', 'rearDelt'],
+    steps: [
+      'Barda kolların düz, omuzların gevşek asıl.',
+      'Dirseklerini bükmeden kürek kemiklerini aşağı ve birbirine doğru çek.',
+      'Göğsün hafif yükselince kısa bir an dur.',
+      'Omuzlarını yavaşça bırakıp başlangıca dön.',
+    ],
+    mistakes: ['Dirsekleri bükerek çekmek', 'Bacaklardan sallanarak hız almak'],
+    easier: 'dead-hang', harder: 'avustralya-barfiksi', motion: MOTIONS['scapular-pull-up'],
+  },
+  {
+    id: 'avustralya-barfiksi', name: 'Avustralya barfiksi', nameEn: 'Australian pull-up', category: 'pull', difficulty: 2, equipment: 'bar', measure: 'reps',
+    primary: ['lats', 'biceps'], secondary: ['rearDelt', 'traps', 'forearm'],
+    steps: [
+      'Bel hizasındaki sağlam bir barı omuzdan biraz geniş kavra.',
+      'Topukların yerde, barın altında düz bir gövdeyle asıl.',
+      'Kürek kemiklerini sıkarak göğsünü bara çek.',
+      'Kolların uzayana kadar yavaşça in.',
+    ],
+    mistakes: ['Kalçayı düşürmek', 'Göğüs yerine çeneyi bara uzatmak'],
+    easier: 'scapular-pull-up', harder: 'negatif-barfiks', motion: MOTIONS['avustralya-barfiksi'],
+  },
+  {
+    id: 'negatif-barfiks', name: 'Negatif barfiks', nameEn: 'Negative pull-up', category: 'pull', difficulty: 2, equipment: 'bar', measure: 'reps',
+    primary: ['lats', 'biceps'], secondary: ['traps', 'rearDelt', 'forearm'],
+    steps: [
+      'Basamağa çık, barı omuzdan biraz geniş kavra.',
+      'Basamaktan destek alarak çeneni barın üstüne çıkar.',
+      'Kendini 3-5 saniyede, kontrollü biçimde aşağı indir.',
+      'Kolların uzayınca ayaklarını basamağa koy ve yeniden başla.',
+    ],
+    mistakes: ['Son bölümde kendini bırakmak', 'Omuzları kulaklara çekmek'],
+    easier: 'avustralya-barfiksi', harder: 'chin-up', motion: MOTIONS['negatif-barfiks'],
+  },
+  {
+    id: 'chin-up', name: 'Chin-up', nameEn: 'Chin-up', category: 'pull', difficulty: 3, equipment: 'bar', measure: 'reps',
+    primary: ['biceps', 'lats'], secondary: ['rearDelt', 'forearm'],
+    steps: [
+      'Barı omuz genişliğinde, avuçların yüzüne bakacak şekilde kavra.',
+      'Omuzlarını aşağı çek, karnını sık.',
+      'Dirseklerini önünden aşağı çekerek çeneni barın üstüne çıkar.',
+      'Kolların uzayana kadar yavaşça in.',
+    ],
+    mistakes: ['Yarım inip kolları tam uzatmamak', 'Bacaklarla hız almak'],
+    easier: 'negatif-barfiks', harder: 'barfiks', motion: MOTIONS['chin-up'],
+  },
+  {
     id: 'barfiks', name: 'Barfiks', nameEn: 'Pull-up', category: 'pull', difficulty: 3, equipment: 'bar', measure: 'reps',
     primary: ['lats', 'biceps'], secondary: ['traps', 'rearDelt', 'forearm'],
     steps: [
@@ -168,7 +252,43 @@ export const EXERCISES: Exercise[] = [
       'Kontrollü biçimde kolların uzayana kadar in.',
     ],
     mistakes: ['Bacaklarla sallanıp hız almak', 'Aşağıda kolları tam uzatmamak'],
-    easier: 'negatif-barfiks', harder: 'genis-barfiks', motion: MOTIONS.barfiks,
+    easier: 'chin-up', harder: 'genis-barfiks', motion: MOTIONS.barfiks,
+  },
+  {
+    id: 'genis-barfiks', name: 'Geniş barfiks', nameEn: 'Wide-grip pull-up', category: 'pull', difficulty: 4, equipment: 'bar', measure: 'reps',
+    primary: ['lats', 'rearDelt'], secondary: ['traps', 'biceps', 'forearm'],
+    steps: [
+      'Barı omuzlarından belirgin biçimde geniş, avuçların karşıya bakacak şekilde kavra.',
+      'Kürek kemiklerini aşağı çekerek başla.',
+      'Dirseklerini yanlardan aşağı indirerek çeneni barın üstüne çıkar.',
+      'Kontrollü biçimde başlangıca in.',
+    ],
+    mistakes: ['Barı omuzları zorlayacak kadar geniş tutmak', 'Yarım tekrar yapmak'],
+    easier: 'barfiks', harder: 'l-sit-barfiks', motion: MOTIONS['genis-barfiks'],
+  },
+  {
+    id: 'l-sit-barfiks', name: 'L-sit barfiks', nameEn: 'L-sit pull-up', category: 'pull', difficulty: 4, equipment: 'bar', measure: 'reps',
+    primary: ['lats', 'abs'], secondary: ['biceps', 'hipFlexor', 'quads'],
+    steps: [
+      'Barda asıl, bacaklarını düz biçimde öne, kalça hizasına kaldır.',
+      'Karnını sık, bacaklarını yere paralel tut.',
+      'Bacakların düşmeden çeneni barın üstüne çek.',
+      'Aynı duruşu koruyarak yavaşça in.',
+    ],
+    mistakes: ['Çekerken bacakları düşürmek', 'Bacakları savurarak hız almak'],
+    easier: 'barfiks', harder: 'archer-barfiks', motion: MOTIONS['l-sit-barfiks'],
+  },
+  {
+    id: 'archer-barfiks', name: 'Archer barfiks', nameEn: 'Archer pull-up', category: 'pull', difficulty: 5, equipment: 'bar', measure: 'reps',
+    primary: ['lats', 'biceps'], secondary: ['traps', 'rearDelt', 'forearm'],
+    steps: [
+      'Barı geniş barfiksten biraz daha geniş kavra.',
+      'Bir eline doğru çek; öbür kolun bar boyunca düz uzansın.',
+      'Çenen elinin hizasına gelince kısa bir an dur.',
+      'Yavaşça in, sonra diğer yana çek.',
+    ],
+    mistakes: ['Düz kalması gereken kolu bükmek', 'İnerken gövdeyi savurmak'],
+    easier: 'genis-barfiks', harder: null, motion: MOTIONS['archer-barfiks'],
   },
   {
     id: 'squat', name: 'Squat', nameEn: 'Bodyweight squat', category: 'legs', difficulty: 1, equipment: 'none', measure: 'reps',
@@ -221,7 +341,7 @@ export const EXERCISES: Exercise[] = [
 
 /** 4. aşamada eklenecek hareketlerden, şimdiden alternatif olarak geçenler. */
 const UPCOMING: Record<string, string> = {
-  'pseudo-planche-sinav': 'Pseudo planche şınav', 'amuda-durus': 'Duvarda amuda duruş', 'negatif-barfiks': 'Negatif barfiks', 'genis-barfiks': 'Geniş barfiks',
+  'tuck-planche': 'Tuck planche',
   'duvar-oturusu': 'Duvar oturuşu', 'jump-squat': 'Jump squat', 'bird-dog': 'Bird dog', 'hollow-hold': 'Hollow hold',
   'geri-lunge': 'Geri lunge', 'bulgarian-split-squat': 'Bulgarian split squat', 'dead-bug': 'Dead bug',
   'asili-bacak-kaldirma': 'Asılı bacak kaldırma',

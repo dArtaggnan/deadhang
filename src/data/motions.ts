@@ -3,8 +3,20 @@
  * Açıların anlamı src/skeleton/rig.ts başında, hesaplama yardımcısı scripts/solve-pose.mjs.
  * Ara pozlarda figür durmaz, hızını koruyarak geçer; `hold` yalnızca dönüş noktalarında ve kısa verilir.
  */
-import type { Motion } from '../skeleton/motion'
-import { pose } from '../skeleton/rig'
+import type { Frame, Motion } from '../skeleton/motion'
+import { pose, type Pose } from '../skeleton/rig'
+
+const PULL_SIDE: Frame[] = [
+  { pose: pose({ clavicle: 20, shoulder: 134.9, elbow: 12.8, wrist: 32.3, hip: 1 }), hold: 0.1, move: 0.5 },
+  { pose: pose({ clavicle: 6, shoulder: 102.7, elbow: 89.4, wrist: -12.1, hip: 1.5, far: { shoulder: 117.3, elbow: 18.1, wrist: 44.6 } }), move: 0.5 },
+  { pose: pose({ clavicle: -3, shoulder: 73.7, elbow: 138.2, wrist: -31.9, hip: 2, far: { shoulder: 97.1, elbow: 16.4, wrist: 66.5 } }), hold: 0.1, move: 0.6 },
+  { pose: pose({ clavicle: 4, shoulder: 99.7, elbow: 96.3, wrist: -16, hip: 1.5, far: { shoulder: 114.7, elbow: 18.5, wrist: 46.8 } }), move: 0.62 },
+]
+/** Aynı pozun öbür yana yapılmışı */
+const swap = (p: Pose): Pose => ({
+  ...p, shoulder: p.farShoulder, elbow: p.farElbow, wrist: p.farWrist, farShoulder: p.shoulder, farElbow: p.elbow, farWrist: p.wrist,
+})
+const ARCHER_PULL: Frame[] = [...PULL_SIDE, ...PULL_SIDE.map((f) => ({ ...f, pose: swap(f.pose) }))]
 
 export const MOTIONS = {
   // Kontrollü iniş, güçlü itiş; yukarıda kürek kemikleri açılır, sırt hafif yuvarlanır.
@@ -21,7 +33,7 @@ export const MOTIONS = {
   },
   // Önce kürek kemikleri iner, sonra dirsekler bükülür; iniş çıkıştan yavaştır.
   barfiks: {
-    view: 'back', bar: -4, hand: 'fist', peak: 3,
+    view: 'back', bar: -4, hand: 'over', peak: 3,
     root: { part: 'hands', at: { x: 0, y: 0 } },
     contacts: [{ part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
     frames: [
@@ -192,10 +204,10 @@ export const MOTIONS = {
       { pose: pose({ torso: -9, neck: 4, shoulder: -59.7, elbow: 66.3, wrist: 74.5, hip: 88.6, knee: 82, ankle: -15.6 }), move: 0.58 },
     ],
   },
-  // Paralel barda: gövde inerken öne eğilir, dirsekler arkaya bükülür.
+  // Paralel barda: gövde iki barın arasında inerken öne eğilir, dirsekler arkaya bükülür.
   'paralel-dip': {
-    view: 'side', hand: 'fist', peak: 2, props: [{ kind: 'rail', x: -62, w: 124, top: -2.3 }],
-    root: { part: 'hand', at: { x: 0, y: 0 } },
+    view: 'side', ground: true, hand: 'grip', peak: 2, props: [{ kind: 'rail', x: -62, w: 124, top: 92.3 }],
+    root: { part: 'hand', at: { x: 0, y: -94.6 } },
     contacts: [{ part: 'farHand', at: 0 }],
     frames: [
       { pose: pose({ torso: 7, neck: -4, shoulder: -6.5, elbow: 19.9, wrist: -6.4, hip: 12, knee: 78, ankle: -25 }), hold: 0.12, move: 0.62 },
@@ -203,6 +215,122 @@ export const MOTIONS = {
       { pose: pose({ torso: 25, neck: -16, shoulder: -52.5, elbow: 107, wrist: -29.5, hip: 20, knee: 86, ankle: -25 }), hold: 0.08, move: 0.42 },
       { pose: pose({ torso: 20, neck: -10, shoulder: -33.5, elbow: 80.1, wrist: -26.6, hip: 17, knee: 82, ankle: -25 }), move: 0.62 },
     ],
+  },
+
+  // --- 2. grup: iki ileri itiş ve çekiş ---
+  // Eller bel hizasında, parmaklar ayaklara dönük; omuzlar baştan sona ellerin önünde kalır.
+  'pseudo-planche-sinav': {
+    view: 'side', ground: true, lying: true, hand: 'flatBack', peak: 2,
+    root: { part: 'ball', at: { x: 0, y: 0 } },
+    contacts: [{ part: 'hand', at: 0 }, { part: 'farBall', at: 0 }, { part: 'farHand', at: 0 }],
+    frames: [
+      { pose: pose({ torso: 72.6, spine: 6, neck: -15, shoulder: 30, elbow: 27.5, wrist: -68.9, hip: -3, ankle: 7.6 }), hold: 0.12, move: 0.66 },
+      { pose: pose({ torso: 79.6, spine: 3, neck: -14.5, shoulder: 3.6, elbow: 66.2, wrist: -77.2, hip: -1.5, ankle: 11.1 }), move: 0.62 },
+      { pose: pose({ torso: 88.1, neck: -14, shoulder: -21.3, elbow: 89.4, wrist: -70, ankle: 16.1 }), hold: 0.08, move: 0.44 },
+      { pose: pose({ torso: 81.6, spine: 2, neck: -11, shoulder: -2.1, elbow: 72.8, wrist: -77.1, hip: -1, ankle: 12.6 }), move: 0.64 },
+    ],
+  },
+  // Baş aşağı: sırt duvara dönük, yalnızca topuklar değer. Nefesle bel hafifçe oynar.
+  'amuda-durus': {
+    view: 'side', ground: true, lying: true, hand: 'flat', peak: 0, still: true, props: [{ kind: 'wall', x: 21 }],
+    root: { part: 'hand', at: { x: 0, y: -4 } },
+    contacts: [{ part: 'farHand', at: 0 }, { part: 'ankle', at: 0 }, { part: 'farAnkle', at: 0 }],
+    frames: [
+      { pose: pose({ torso: 185.5, spine: -5, neck: -22, shoulder: 172.6, elbow: 8.1, wrist: 89.8, hip: 2.3, knee: 0.5, ankle: -24.2 }), move: 1.7 },
+      { pose: pose({ torso: 184, spine: -2, neck: -22, shoulder: 173.9, elbow: 8.5, wrist: 89.6, hip: 0.8, knee: 0.5, ankle: -24.2 }), move: 2.1 },
+    ],
+  },
+  // Sabit asılma: nefesle omuzlar çok az oynar.
+  'dead-hang': {
+    view: 'back', bar: -4, hand: 'over', peak: 0, still: true,
+    root: { part: 'hands', at: { x: 0, y: 0 } },
+    contacts: [{ part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
+    frames: [
+      { pose: pose({ clavicle: 28, shoulder: 166.1, elbow: 8.3, wrist: 5.5, hip: 1 }), move: 1.7 },
+      { pose: pose({ clavicle: 25, shoulder: 166.6, elbow: 8.3, wrist: 5.1, hip: 1 }), move: 2.1 },
+    ],
+  },
+  // Kollar düz kalır; gövde yalnızca kürek kemiklerinin inmesiyle yükselir.
+  'scapular-pull-up': {
+    view: 'back', bar: -4, hand: 'over', peak: 2,
+    root: { part: 'hands', at: { x: 0, y: 0 } },
+    contacts: [{ part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
+    frames: [
+      { pose: pose({ clavicle: 30, shoulder: 160.6, elbow: 8.3, wrist: 11, hip: 1 }), hold: 0.14, move: 0.36 },
+      { pose: pose({ clavicle: 14, shoulder: 162.8, elbow: 8.3, wrist: 8.9, hip: 1 }), move: 0.36 },
+      { pose: pose({ clavicle: -8, shoulder: 163.2, elbow: 8.3, wrist: 8.5, hip: 1 }), hold: 0.15, move: 0.5 },
+      { pose: pose({ clavicle: 12, shoulder: 162.9, elbow: 8.3, wrist: 8.8, hip: 1 }), move: 0.5 },
+    ],
+  },
+  // Topuklar yerde, bar alçakta; tek parça gövde göğüs bara değene kadar yükselir.
+  'avustralya-barfiksi': {
+    view: 'side', ground: true, lying: true, hand: 'hook', peak: 2, props: [{ kind: 'barEnd', x: -96.5, top: 91.2 }],
+    root: { part: 'ankle', at: { x: 0, y: -8.7 } },
+    contacts: [{ part: 'hand', at: 0 }, { part: 'farHand', at: 0 }, { part: 'farAnkle', at: 0 }],
+    frames: [
+      { pose: pose({ torso: -75.7, neck: 6, shoulder: 55.8, elbow: 19.2, wrist: 29.2, ankle: -15.7 }), hold: 0.12, move: 0.42 },
+      { pose: pose({ torso: -68.7, neck: 6, shoulder: 22.1, elbow: 88.2, wrist: 1, ankle: -8.7 }), move: 0.44 },
+      { pose: pose({ torso: -56.5, neck: 6, shoulder: -24.1, elbow: 145.4, wrist: 2.2, ankle: 3.5 }), hold: 0.14, move: 0.62 },
+      { pose: pose({ torso: -67.2, neck: 6, shoulder: 17.6, elbow: 96.6, wrist: -1.4, ankle: -7.2 }), move: 0.66 },
+    ],
+  },
+  // Basamaktan yukarıda başlar; iniş bilerek yavaştır, çıkışta ayaklar basamaktan iter.
+  'negatif-barfiks': {
+    view: 'back', ground: true, bar: -233, hand: 'over', peak: 1, props: [{ kind: 'bench', x: -26, w: 52, top: 16 }],
+    root: { part: 'hands', at: { x: 0, y: -229 } },
+    contacts: [{ part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
+    frames: [
+      { pose: pose({ clavicle: -4, shoulder: 66.2, elbow: 128.6, wrist: -14.8, hip: 2, knee: 1 }), hold: 0.15, move: 1 },
+      { pose: pose({ clavicle: 5, shoulder: 104.2, elbow: 94.1, wrist: -18.3, hip: 1 }), move: 1 },
+      { pose: pose({ clavicle: 14, shoulder: 138.7, elbow: 39, wrist: 2.4, hip: 1 }), move: 0.42 },
+      { pose: pose({ clavicle: 24, shoulder: 147.4, elbow: 19.6, wrist: 12.9, hip: 0.5 }), hold: 0.12, move: 0.42 },
+      { pose: pose({ clavicle: 5, shoulder: 106.1, elbow: 91.8, wrist: -17.9, hip: 1.5 }), move: 0.46 },
+    ],
+  },
+  // Avuçlar yüze dönük: dirsekler önden aşağı iner. Yandan görünür, bar ucundan bakılır.
+  'chin-up': {
+    view: 'side', hand: 'hookUnder', peak: 3, props: [{ kind: 'barEnd', x: -0.6, top: 5.2 }],
+    root: { part: 'hand', at: { x: 0, y: 0 } },
+    contacts: [{ part: 'farHand', at: 0 }],
+    frames: [
+      { pose: pose({ torso: 2, neck: -4, shoulder: 171.1, elbow: 18.8, wrist: -7.9, hip: 6, knee: 24, ankle: -28 }), hold: 0.12, move: 0.32 },
+      { pose: pose({ torso: -4, neck: -2, shoulder: 130.7, elbow: 77.3, wrist: -32, hip: 8, knee: 28, ankle: -28 }), move: 0.38 },
+      { pose: pose({ torso: -10, neck: 2, shoulder: 92.5, elbow: 114.7, wrist: -37.1, hip: 12, knee: 34, ankle: -28 }), move: 0.4 },
+      { pose: pose({ torso: -12, neck: 4, shoulder: 52.7, elbow: 138.5, wrist: -23.2, hip: 14, knee: 36, ankle: -28 }), hold: 0.14, move: 0.62 },
+      { pose: pose({ torso: -9, shoulder: 95.1, elbow: 112.5, wrist: -36.6, hip: 12, knee: 32, ankle: -28 }), move: 0.74 },
+    ],
+  },
+  'genis-barfiks': {
+    view: 'back', bar: -4, hand: 'over', peak: 3,
+    root: { part: 'hands', at: { x: 0, y: 0 } },
+    contacts: [{ part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
+    frames: [
+      { pose: pose({ clavicle: 22, shoulder: 127.3, elbow: 18.7, wrist: 33.9, hip: 0.5 }), hold: 0.12, move: 0.3 },
+      { pose: pose({ clavicle: 10, shoulder: 112.4, elbow: 45.7, wrist: 21.9, hip: 1 }), move: 0.42 },
+      { pose: pose({ clavicle: 2, shoulder: 92, elbow: 71.8, wrist: 16.2, hip: 2 }), move: 0.42 },
+      { pose: pose({ clavicle: -4, shoulder: 66.3, elbow: 91.8, wrist: 21.9, hip: 2 }), hold: 0.14, move: 0.6 },
+      { pose: pose({ clavicle: 5, shoulder: 92.1, elbow: 71.6, wrist: 16.3, hip: 1 }), move: 0.7 },
+    ],
+  },
+  // Bacaklar baştan sona öne uzanmış kalır.
+  'l-sit-barfiks': {
+    view: 'side', hand: 'hook', peak: 3, props: [{ kind: 'barEnd', x: 0.6, top: 5.2 }],
+    root: { part: 'hand', at: { x: 0, y: 0 } },
+    contacts: [{ part: 'farHand', at: 0 }],
+    frames: [
+      { pose: pose({ torso: -4, neck: -2, shoulder: 160.9, elbow: 19, wrist: -3.9, hip: 82, knee: 3, ankle: -30 }), hold: 0.12, move: 0.34 },
+      { pose: pose({ torso: -8, shoulder: 124.7, elbow: 76.1, wrist: -28.9, hip: 81, knee: 3, ankle: -30 }), move: 0.4 },
+      { pose: pose({ torso: -12, neck: 4, shoulder: 89.2, elbow: 113.6, wrist: -34.8, hip: 78, knee: 3, ankle: -30 }), move: 0.42 },
+      { pose: pose({ torso: -14, neck: 6, shoulder: 52.7, elbow: 136.3, wrist: -23, hip: 76, knee: 3, ankle: -30 }), hold: 0.12, move: 0.64 },
+      { pose: pose({ torso: -12, neck: 3, shoulder: 90.9, elbow: 111.4, wrist: -34.4, hip: 77, knee: 3, ankle: -30 }), move: 0.74 },
+    ],
+  },
+  // Gövde bir ele doğru çekilir, öbür kol bar boyunca düz uzanır; sonra diğer yana.
+  'archer-barfiks': {
+    view: 'back', bar: -4, hand: 'over', peak: 2,
+    root: { part: 'hands', at: { x: 0, y: 0 } },
+    contacts: [{ part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
+    frames: ARCHER_PULL,
   },
 } satisfies Record<string, Motion>
 

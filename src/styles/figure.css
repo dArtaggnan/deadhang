@@ -1,6 +1,7 @@
 :root {
   --fig-skin: #67625e;
   --fig-belly: #8d8883;
+  --fig-crease: #403c39;
   --fig-short: #1f1d1c;
   --fig-shoe: #1f1d1c;
   --fig-far-skin: #b3aeaa;
@@ -14,6 +15,7 @@
 :root[data-theme='dark'] {
   --fig-skin: #76706b;
   --fig-belly: #a39d97;
+  --fig-crease: #45403c;
   --fig-short: #0f0e0d;
   --fig-shoe: #0f0e0d;
   --fig-far-skin: #48433f;
@@ -28,6 +30,7 @@
   :root:not([data-theme]) {
     --fig-skin: #76706b;
     --fig-belly: #a39d97;
+  --fig-crease: #45403c;
     --fig-short: #0f0e0d;
     --fig-shoe: #0f0e0d;
     --fig-far-skin: #48433f;
@@ -46,6 +49,9 @@
 .figure .belly { fill: var(--fig-belly); }
 .figure .short { fill: var(--fig-short); }
 .figure .shoe { fill: var(--fig-shoe); }
+/* Kapalı parmakların arası */
+.figure .crease { fill: var(--fig-crease); }
+.figure .far .crease { fill: var(--stage); }
 .figure .far .skin { fill: var(--fig-far-skin); }
 .figure .far .belly { fill: var(--fig-far-belly); }
 .figure .far .short, .figure .far .shoe { fill: var(--fig-far-short); }
@@ -54,6 +60,10 @@
 .figure .edge { fill: var(--stage); stroke: var(--stage); stroke-width: 1.9; stroke-linejoin: round; }
 .prop-ground, .prop-bar { fill: var(--prop); }
 .prop-leg { fill: var(--prop); opacity: 0.6; }
+/* Figürün önünden geçen ayak: arkası görünmez */
+.prop-near { fill: color-mix(in srgb, var(--prop) 70%, var(--stage)); }
+.prop-far { fill: var(--prop); opacity: 0.38; }
+.prop-bar-end { fill: var(--prop); stroke: var(--stage); stroke-width: 1; }
 
 .preview-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
 .preview-grid figure { margin: 0; }
