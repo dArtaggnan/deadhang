@@ -161,6 +161,11 @@ test('hiç set yapmadan bitirilen oturum kaydedilmez; ikinci antrenmanda rekor g
   await page.reload()
   await oneSet(2)
   await expect(page.locator('.records')).toContainText('Şınav12 tekrar önceki 10')
+
+  // Aynı gün ikinci kez yapılabilir
+  await page.getByRole('link', { name: 'Tamam' }).click()
+  await page.getByRole('button', { name: 'Yeniden başlat' }).click()
+  await expect(page.getByRole('heading', { name: 'Isınma' })).toBeVisible()
 })
 
 test('süper sette dinlenmeden sıradaki harekete geçer, önceki set orada düzeltilir', async ({ page }) => {

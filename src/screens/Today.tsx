@@ -162,6 +162,9 @@ function TrainingCard({ active, workout, planned, done }: Training) {
           </span>
           <Icon name="next" />
         </a>
+        {workout && workout.blocks.length > 0 && (
+          <button className="button" onClick={() => void start(workout)}>Yeniden başlat</button>
+        )}
       </section>
     )
   }

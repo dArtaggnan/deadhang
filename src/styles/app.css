@@ -250,6 +250,8 @@ dd { margin: 0; font-weight: 600; }
 .training small { display: block; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .training b { font-weight: 600; font-size: 19px; }
 .training.done, .training.rest { padding: 0; }
+.training.done { gap: 6px; }
+.training.done .button { width: auto; margin: 0 14px 14px; }
 .button.big { min-height: 72px; font-size: 22px; }
 /* Çift dokunma koruması yarım saniye sürer; buton bu sırada soluklaşıp yanıp sönmesin */
 .button.big:disabled { opacity: 1; }
