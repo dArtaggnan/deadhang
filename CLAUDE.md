@@ -27,6 +27,7 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - `npm run dev`, `npm test`, `npm run build`, `npm run e2e`
 - `npm run icons`: ikonları `scripts/icon.svg` dosyasından üretir.
 - `node scripts/poses.mjs [hareket]`: her hareketin başlangıç, orta ve bitiş pozunu `e2e/shots/pozlar-*.png` olarak çeker (önce `npm run build` ve `npm run preview -- --port 4173`).
+- `node scripts/strip.mjs [hareket]`: bir turu eşit aralıklı karelere böler, `e2e/shots/serit-*.png` (sunucu gerekmez). Akışı görmek için üç poz yetmez, buna bak.
 - `node scripts/solve-pose.mjs`: el/ayak yerinden eklem açısı bulan yazım yardımcısı.
 
 ## Veri kuralları
@@ -52,6 +53,9 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Figür gri, yüzsüz, atletik kaslı bir insan; vücut geliştirici kadar iri değil. Ortak iskeletin üstüne giydirilmiş gövde.
 - `src/skeleton/rig.ts` iskelet, açı tanımları, eklem sınırları ve ters kinematik; `motion.ts` ara kareler ve temas; `body.ts` gövde ve kas şekilleri; `Figure.tsx` oynatıcı.
 - Pozlar `src/data/motions.ts` içinde yalnızca eklem açılarıdır. Yeni hareket: açıları yaz, `root` ve `contacts` ile sabit noktaları belirt, testleri çalıştır, üç pozun görüntüsüne **gözle bak**.
+- Robot gibi görünmesin: figür ara pozlarda durmaz (hız korunur), serbest kollar ve baş gövdeyi biraz geriden izler, `hold` yalnızca dönüş noktalarında ve en çok 0,15 sn. Bir tekrar yaklaşık 2,5-3 sn; iniş çıkıştan yavaş.
+- Her hareketi gerçek evreleriyle yaz (ör. lunge: topuk kalkışı, savurma, basış, dip, itiş, dönüş); iki uç poz yetmez.
+- Arkadan görünümde sol yan sağın birebir aynasıdır (`mirrorBody`). Yatay hareketlerde `lying: true`.
 - Uzuv boyu sabit, temas eden el/ayak kaymaz, eklem ters bükülmez, zemine batmaz, kareler arası sıçrama olmaz. Hepsi `skeleton.test.ts` ile her harekette denetlenir.
 - Ana kas kırmızı, yardımcı kas soluk kırmızı. Yalnızca görünen figürler çalışır (IntersectionObserver).
 - `prefers-reduced-motion` açıksa en zor pozda sabit durur; kullanıcı isterse oynatır.

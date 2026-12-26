@@ -43,12 +43,8 @@ export function viewBoxOf(m: Motion) {
 }
 
 export function groupsAt(m: Motion, seconds: number): Group[] {
-  const { body, breath, pinned } = sample(m, seconds)
-  return drawBody(body, {
-    breath: m.still ? breath : 0,
-    hand: m.hand,
-    planted: { near: pinned.includes('ball'), far: pinned.includes('farBall') },
-  })
+  const { body, breath, planted } = sample(m, seconds)
+  return drawBody(body, { breath, hand: m.hand, planted })
 }
 
 interface Props {

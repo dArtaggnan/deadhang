@@ -24,29 +24,47 @@ function solve(name, { hip, base, hand, foot, farFoot, targets, view = 'side' })
 
 const zero = { x: 0, y: 0 }
 const bodyLength = BONE.shin + BONE.thigh + BONE.torso
-const prone = (name, shoulderHeight, foot, handX) => {
+
+/** Düz gövdeyle yüzüstü: ayak parmağı (0,0), eller sabit. spine: sırtın hafif yuvarlanması */
+const prone = (name, shoulderHeight, foot, handX, spine = 0, neck = -12) => {
   const b = ballFrom(zero, foot)
   const slope = (Math.asin((shoulderHeight - b.y) / bodyLength) * 180) / Math.PI
   const hip = { x: -b.x + 87 * cos(slope), y: -b.y - 87 * sin(slope) }
-  solve(name, { hip, base: { torso: 90 - slope, neck: -12, ankle: foot - slope }, foot, hand: 90, targets: [['hand', handX, -4], ['farHand', handX + 4, -6]] })
+  solve(name, { hip, base: { torso: 90 - slope - spine / 2, spine, neck: neck - spine / 2, hip: -spine / 2, ankle: foot - slope }, foot, hand: 90, targets: [['hand', handX, -4], ['farHand', handX, -4]] })
 }
-prone('sinav-ust', 60.3, 22, 131)
-prone('sinav-alt', 26, 22, 131)
-prone('plank', 34.4, 24, 150)
+prone('sinav-ust', 60.3, 22, 131, 5)
+prone('sinav-iniş', 45, 22.5, 131, 1, -13)
+prone('sinav-alt', 25, 23, 131, -3, -14)
+prone('sinav-itiş', 40, 22.5, 131, -1, -10)
 
-const step = (name, x, y, torso, footX, foot, lift, farFoot) => {
-  const n = ballFrom({ x: footX, y: -8 - lift }, foot)
-  solve(name, { hip: { x, y: -y }, base: { torso }, foot, farFoot, targets: [['ball', n.x, n.y], ['farBall', 17, -2]] })
-}
-step('hamle-ust', 0, 94.9, 0, 0, 90, 0, 90)
-step('hamle-adim', 26, 91.5, 2, 58, 86, 13, 62)
-step('hamle-bas', 54, 74, 4, 104, 90, 0, 36)
-step('hamle-dip', 60, 52, 5, 104, 90, 0, 27)
+/** Lunge: yakın ayak adım atar. near: [parmak kökü x, yükseklik, ayak açısı]; uzak parmak kökü sabit */
+const step = (name, x, y, base, near, farFoot) =>
+  solve(name, { hip: { x, y: -y }, base, foot: near[2], farFoot, targets: [['ball', near[0], -near[1]], ['farBall', 17, -2]] })
+const step0 = { spine: 2 }
+step('0 duruş', 0, 94.8, step0, [13, 0, 90], 90)
+step('1 topuk', 8, 93.2, { torso: 2, spine: 2 }, [15, 0.6, 58], 86)
+step('2 savur', 27, 90.5, { torso: 4, spine: 2 }, [62, 10, 90], 66)
+step('3 basış', 52, 73.5, { torso: 7, spine: 1 }, [117, 0, 90], 45)
+step('4 dip', 61, 51.5, { torso: 9, spine: 0 }, [117, 0, 90], 27)
+step('5 itiş', 50.5, 74.5, { torso: 9, spine: 0 }, [117, 0, 90], 46)
+step('6 dönüş', 23, 91, { torso: 5, spine: 2 }, [50, 9, 92], 70)
+step('7 iniş', 4, 93.8, { torso: 1, spine: 2 }, [17, 1.6, 78], 88)
 
-const hang = (name, drop, clavicle) =>
+/** Squat: ayaklar sabit, kalça yolu elle verilir */
+const squat = (name, x, y, base) =>
+  solve(name, { hip: { x, y: -y }, base, foot: 90, farFoot: 90, targets: [['ball', 13, 0], ['farBall', 17, -2]] })
+squat('sq-üst', 0, 94.8, { spine: 2 })
+squat('sq-iniş', -13, 76, { torso: 28, spine: -3 })
+squat('sq-dip', -22, 47, { torso: 41, spine: -4 })
+squat('sq-çıkış', -17, 67, { torso: 38, spine: -4 })
+
+const hang = (name, drop, clavicle, legs = 1) =>
   solve(name, {
     hip: { x: 0, y: drop + 49 + BONE.clavicle * sin(clavicle) }, view: 'back', hand: 180,
-    base: { clavicle, shoulder: 150, elbow: 20 }, targets: [['hand', 40, 0], ['farHand', -40, 0]],
+    base: { clavicle, shoulder: 150, elbow: 20, hip: legs }, targets: [['hand', 40, 0], ['farHand', -40, 0]],
   })
-hang('barfiks-alt', 52, 22)
-hang('barfiks-ust', 15, -2)
+hang('bar-asılı', 51.6, 24)
+hang('bar-kürek', 49.5, 12)
+hang('bar-orta', 34, 2)
+hang('bar-üst', 14, -4)
+hang('bar-iniş', 33, 6)

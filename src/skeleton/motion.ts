@@ -1,4 +1,4 @@
-import { buildBody, lerp, partOf, reach, sub, type Body, type JointKey, type Part, type Pose, type Vec, type View } from './rig'
+import { BONE, buildBody, FAR, FAR_LYING, lerp, mirrorBody, partOf, reach, sub, type Body, type JointKey, type Part, type Pose, type Vec, type View } from './rig'
 
 export interface Frame {
   pose: Pose
@@ -29,30 +29,153 @@ export interface Motion {
   ground?: boolean
   /** Barfiks barının yüksekliği */
   bar?: number
-  /** Sabit duruş: yalnızca nefes */
+  /** Gövde yatay: uzak uzuvlar yukarı kaydırılmaz */
+  lying?: boolean
+  /** Sabit duruş: karelerin arası yalnızca nefes */
   still?: boolean
 }
 
-const KEYS = (p: Pose) => Object.keys(p) as JointKey[]
-const ease = (t: number) => 0.5 - Math.cos(t * Math.PI) / 2
-const BREATH = 3.6
-
-function mix(a: Pose, b: Pose, t: number): Pose {
-  const out = { ...a }
-  for (const k of KEYS(a)) out[k] = lerp(a[k], b[k], t)
-  return out
-}
-
-export const durationOf = (m: Motion) =>
-  m.still ? BREATH : m.frames.reduce((sum, f) => sum + (f.hold ?? 0) + f.move, 0)
+export const durationOf = (m: Motion) => m.frames.reduce((sum, f) => sum + (f.hold ?? 0) + f.move, 0)
 
 /** Verilen karenin başladığı an */
 export const timeOfFrame = (m: Motion, index: number) =>
   m.frames.slice(0, index).reduce((sum, f) => sum + (f.hold ?? 0) + f.move, 0)
 
+// --- Zaman çizgisi ---
+// Doğal akış üç şeyden gelir:
+// 1. Ara pozlarda durulmaz: her eklem anahtar açılardan hızını koruyarak geçer (kübik eğri, taşma yok).
+// 2. Eklemler aynı anda kımıldamaz: serbest kollar ve baş gövdeyi hafif gecikmeyle izler (LAG).
+// 3. Köşeler yumuşar: açılar kısa bir zaman penceresinde ortalanır (SOFT).
+
+/** Kök ve temas dışındaki eklemlerin gövdeden geri kalması, saniye */
+const LAG = { head: 0.05, shoulder: 0.03, elbow: 0.08, wrist: 0.12 }
+const SOFT = 0.045
+const KERNEL = [[-1.6, 0.11], [-0.8, 0.24], [0, 0.3], [0.8, 0.24], [1.6, 0.11]] as const
+/** Ayağın temas noktasına alışma süresi, saniye. Savrulan ayağın hızı tek ve yumuşak bir tepe çizsin diye uzundur. */
+const BLEND = 0.34
+
+interface Channel { values: number[]; slopes: number[]; lag: number }
+type ChannelKey =
+  | 'torso' | 'spine' | 'head' | 'clavicle'
+  | 'shoulder' | 'elbow' | 'hand' | 'hip' | 'knee' | 'foot'
+  | 'farShoulder' | 'farElbow' | 'farHand' | 'farHip' | 'farKnee' | 'farFoot'
+interface Track { times: number[]; duration: number; channels: Record<ChannelKey, Channel>; fixedHand: { near: boolean; far: boolean } }
+
+/**
+ * Periyodik kübik eğrinin eğimleri. Dönüş ve bekleme noktalarında 0; aradaki noktalarda ivme de
+ * sürekli olacak biçimde çözülür, sonra taşma olmasın diye sınırlanır (Fritsch-Carlson).
+ */
+function slopesOf(times: number[], values: number[], duration: number): number[] {
+  const n = values.length
+  const span = (i: number) => (i === n - 1 ? times[0]! + duration : times[i + 1]!) - times[i]!
+  const rate = (i: number) => (values[(i + 1) % n]! - values[i]!) / span(i)
+  const slopes = values.map(() => 0)
+  const turning = values.map((_, i) => rate((i - 1 + n) % n) * rate(i) <= 0)
+  for (let round = 0; round < 40; round++) {
+    for (let i = 0; i < n; i++) {
+      if (turning[i]) continue
+      const p = (i - 1 + n) % n
+      const [h0, h1] = [span(p), span(i)]
+      slopes[i] = (3 * (h1 * rate(p) + h0 * rate(i)) - h1 * slopes[p]! - h0 * slopes[(i + 1) % n]!) / (2 * (h0 + h1))
+    }
+  }
+  return slopes.map((m, i) => {
+    if (turning[i]) return 0
+    const [d0, d1] = [rate((i - 1 + n) % n), rate(i)]
+    const limit = 3 * Math.min(Math.abs(d0), Math.abs(d1))
+    return Math.sign(d0) * Math.min(Math.max(m * Math.sign(d0), 0), limit)
+  })
+}
+
+const trackCache = new WeakMap<Motion, Track>()
+function trackOf(m: Motion): Track {
+  const cached = trackCache.get(m)
+  if (cached) return cached
+  const duration = durationOf(m)
+  const times: number[] = []
+  const poses: Pose[] = []
+  m.frames.forEach((f, i) => {
+    const start = timeOfFrame(m, i)
+    times.push(start)
+    poses.push(f.pose)
+    if (f.hold) { times.push(start + f.hold); poses.push(f.pose) }
+  })
+  const touches = (part: Part) => m.root.part === part || !!m.contacts?.some((c) => c.part === part)
+  const fixedHand = {
+    near: touches('hand') || touches('hands'),
+    far: touches('farHand') || touches('hands'),
+  }
+  // Ayak ve tutunan el, önündeki kemiklere değil dünyaya göre döner; bilek açısı sonradan bulunur.
+  const chest = (p: Pose) => (m.view === 'side' ? p.torso + p.spine : 0)
+  const pelvis = (p: Pose) => (m.view === 'side' ? p.torso : 0)
+  const channel = (get: (p: Pose) => number, lag = 0): Channel => {
+    const values = poses.map(get)
+    return { values, slopes: slopesOf(times, values, duration), lag }
+  }
+  const track: Track = {
+    times, duration, fixedHand,
+    channels: {
+      torso: channel((p) => p.torso),
+      spine: channel((p) => p.spine),
+      clavicle: channel((p) => p.clavicle),
+      head: channel((p) => chest(p) + p.neck, LAG.head),
+      shoulder: channel((p) => p.shoulder, fixedHand.near ? 0 : LAG.shoulder),
+      elbow: channel((p) => p.elbow, fixedHand.near ? 0 : LAG.elbow),
+      hand: fixedHand.near ? channel((p) => p.shoulder + p.elbow + p.wrist - chest(p)) : channel((p) => p.wrist, LAG.wrist),
+      hip: channel((p) => p.hip),
+      knee: channel((p) => p.knee),
+      foot: channel((p) => p.hip - pelvis(p) - p.knee + p.ankle),
+      farShoulder: channel((p) => p.farShoulder, fixedHand.far ? 0 : LAG.shoulder),
+      farElbow: channel((p) => p.farElbow, fixedHand.far ? 0 : LAG.elbow),
+      farHand: fixedHand.far ? channel((p) => p.farShoulder + p.farElbow + p.farWrist - chest(p)) : channel((p) => p.farWrist, LAG.wrist),
+      farHip: channel((p) => p.farHip),
+      farKnee: channel((p) => p.farKnee),
+      farFoot: channel((p) => p.farHip - pelvis(p) - p.farKnee + p.farAnkle),
+    },
+  }
+  trackCache.set(m, track)
+  return track
+}
+
+const wrap = (t: number, d: number) => ((t % d) + d) % d
+
+function valueAt(track: Track, c: Channel, t: number): number {
+  const { times, duration } = track
+  let i = times.length - 1
+  while (i > 0 && times[i]! > t) i--
+  const j = (i + 1) % times.length
+  const h = (j === 0 ? duration : times[j]!) - times[i]!
+  const s = (t - times[i]!) / h
+  const [a, b] = [c.values[i]!, c.values[j]!]
+  const s2 = s * s
+  const s3 = s2 * s
+  return a * (2 * s3 - 3 * s2 + 1) + c.slopes[i]! * h * (s3 - 2 * s2 + s) + b * (3 * s2 - 2 * s3) + c.slopes[j]! * h * (s3 - s2)
+}
+
+function poseAt(m: Motion, time: number): Pose {
+  const track = trackOf(m)
+  const read = (k: ChannelKey) => {
+    const c = track.channels[k]
+    return KERNEL.reduce((sum, [o, w]) => sum + w * valueAt(track, c, wrap(time - c.lag + o * SOFT, track.duration)), 0)
+  }
+  const [torso, spine] = [read('torso'), read('spine')]
+  const chest = m.view === 'side' ? torso + spine : 0
+  const pelvis = m.view === 'side' ? torso : 0
+  const [shoulder, elbow, hand, hip, knee, foot] = [read('shoulder'), read('elbow'), read('hand'), read('hip'), read('knee'), read('foot')]
+  const [fs, fe, fh, fhip, fk, ff] = [read('farShoulder'), read('farElbow'), read('farHand'), read('farHip'), read('farKnee'), read('farFoot')]
+  return {
+    torso, spine, clavicle: read('clavicle'), neck: read('head') - chest,
+    shoulder, elbow, wrist: track.fixedHand.near ? hand - shoulder - elbow + chest : hand,
+    hip, knee, ankle: foot - hip + pelvis + knee,
+    farShoulder: fs, farElbow: fe, farWrist: track.fixedHand.far ? fh - fs - fe + chest : fh,
+    farHip: fhip, farKnee: fk, farAnkle: ff - fhip + pelvis + fk,
+  }
+}
+
 function placed(m: Motion, p: Pose): Body {
-  const raw = buildBody(p, m.view)
-  return buildBody(p, m.view, sub(m.root.at, partOf(raw, m.root.part)))
+  const far = m.lying ? FAR_LYING : FAR
+  const raw = buildBody(p, m.view, undefined, far)
+  return buildBody(p, m.view, sub(m.root.at, partOf(raw, m.root.part)), far)
 }
 
 const targetCache = new WeakMap<Motion, Vec[]>()
@@ -65,50 +188,80 @@ export function contactTargets(m: Motion): Vec[] {
   return targets
 }
 
+/** Temasın gücü: süresince 1, öncesinde ve sonrasında yumuşakça 0'a iner. */
+function gripAt(m: Motion, c: Contact, time: number): number {
+  if (!c.during) return 1
+  const duration = durationOf(m)
+  let best = 0
+  for (const i of c.during) {
+    const start = timeOfFrame(m, i)
+    const length = (m.frames[i]!.hold ?? 0) + m.frames[i]!.move
+    const into = wrap(time - start, duration)
+    if (into <= length + 1e-9) return 1
+    const t = Math.max(0, 1 - Math.min(into - length, duration - into) / BLEND)
+    best = Math.max(best, t * t * (3 - 2 * t))
+  }
+  return best
+}
+
+const mirrored = (m: Motion) =>
+  m.view === 'back' && m.frames.every(({ pose: p }) =>
+    (['shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle'] as const).every((k) =>
+      p[k] === p[`far${k[0]!.toUpperCase()}${k.slice(1)}` as JointKey]))
+
 export interface Sample {
   body: Body
-  /** -1 ile 1 arası nefes; göğüs genişliğini hafifçe değiştirir */
+  /** -1 ile 1 arası nefes; göğüs genişliğini hafifçe değiştirir. Tekrarla aynı ritimdedir. */
   breath: number
   /** O anda sabit duran noktalar */
   pinned: Part[]
+  /** Ayakların yere basma gücü (0-1): parmak ucu buna göre yere yatar */
+  planted: { near: number; far: number }
 }
 
 export function sample(m: Motion, seconds: number): Sample {
   const duration = durationOf(m)
-  const time = ((seconds % duration) + duration) % duration
-  const breath = Math.sin((seconds / BREATH) * Math.PI * 2)
-
-  let index = 0
-  let t = 0
-  let left = time
-  if (!m.still) {
-    for (; index < m.frames.length - 1; index++) {
-      const f = m.frames[index]!
-      const span = (f.hold ?? 0) + f.move
-      if (left < span) break
-      left -= span
-    }
-    const f = m.frames[index]!
-    t = f.move > 0 ? Math.max(0, left - (f.hold ?? 0)) / f.move : 0
-  }
-  const from = m.frames[index]!.pose
-  const to = m.frames[(index + 1) % m.frames.length]!.pose
-  let body = placed(m, m.still ? from : mix(from, to, ease(Math.min(1, t))))
+  const time = wrap(seconds, duration)
+  let body = placed(m, poseAt(m, time))
 
   const pinned: Part[] = [m.root.part]
+  const planted = { near: m.root.part === 'ball' ? 1 : 0, far: m.root.part === 'farBall' ? 1 : 0 }
   const targets = contactTargets(m)
   ;(m.contacts ?? []).forEach((c, i) => {
-    if (c.during && !c.during.includes(index)) return
-    body = reach(body, c.part, targets[i]!)
-    pinned.push(c.part)
+    const grip = gripAt(m, c, time)
+    if (grip === 0) return
+    const [now, target] = [partOf(body, c.part), targets[i]!]
+    body = reach(body, c.part, { x: lerp(now.x, target.x, grip), y: lerp(now.y, target.y, grip) })
+    if (grip === 1) pinned.push(c.part)
+    if (c.part === 'ball') planted.near = Math.max(planted.near, grip)
+    if (c.part === 'farBall') planted.far = Math.max(planted.far, grip)
   })
-  return { body, breath, pinned }
+  // Arkadan görünümde sol yan, sağın birebir aynasıdır.
+  if (mirrored(m)) body = mirrorBody(body)
+  // İnerken nefes alınır, yükselirken verilir.
+  const breath = Math.sin((time / duration) * Math.PI * 2)
+  return { body, breath, pinned, planted }
 }
 
 /** Kontrol için üç an: başlangıç, yolun ortası, en zor poz. */
 export function checkpoints(m: Motion): [number, number, number] {
-  if (m.still) return [0, BREATH / 4, (BREATH * 3) / 4]
+  if (m.still) return [0, durationOf(m) / 4, (durationOf(m) * 3) / 4]
   const end = timeOfFrame(m, m.peak)
-  return [0, end / 2, end]
+  return [0, end / 2, end + (m.frames[m.peak]!.hold ?? 0) / 2]
 }
 
+/** Kütle payları (gövde ve baş omurga üzerinde): denge denetimi için yaklaşık ağırlık merkezi. */
+export function centerOfMass(b: Body): Vec {
+  const mid = (p: Vec, q: Vec, t = 0.45): Vec => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) })
+  const neck = b.near.arm.shoulder
+  const parts: [Vec, number][] = [
+    [mid(b.hip, neck, 0.5), 0.497],
+    [mid(b.hip, neck, 1 + 22 / BONE.torso), 0.081],
+    ...[b.near, b.far].flatMap(({ arm, leg }): [Vec, number][] => [
+      [mid(arm.shoulder, arm.elbow), 0.028], [mid(arm.elbow, arm.wrist, 0.6), 0.022],
+      [mid(leg.hip, leg.knee), 0.1], [mid(leg.knee, leg.ankle), 0.0465], [mid(leg.ankle, leg.ball, 0.5), 0.0145],
+    ]),
+  ]
+  const total = parts.reduce((s, [, w]) => s + w, 0)
+  return { x: parts.reduce((s, [p, w]) => s + p.x * w, 0) / total, y: parts.reduce((s, [p, w]) => s + p.y * w, 0) / total }
+}

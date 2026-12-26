@@ -5,7 +5,7 @@
  */
 import { circle, onBone, smooth, type Pt } from './draw'
 import type { Muscle } from './muscles'
-import { add, along, FOOT, spinePoint, type Arm, type Body, type Leg, type Vec } from './rig'
+import { add, along, FOOT, lerp, spinePoint, type Arm, type Body, type Leg, type Vec } from './rig'
 
 export type Tone = 'skin' | 'belly' | 'short' | 'shoe'
 export interface Shape { d: string; tone: Tone; muscle?: Muscle }
@@ -50,9 +50,11 @@ const TORSO = {
   glutes: [[-7.5, -5], [-3, -10.6], [5, -10.6], [10.4, -7.6], [9.5, -2], [2, 0], [-5, -1]],
 } satisfies Record<string, Pt[]>
 
-/** Baş: [yukarı, öne]. Yuvarlak kafatası ve çene; yüz ayrıntısı yok. */
-const SKULL = { up: 2.4, front: -0.6, r: 9.5 }
-const JAW: Pt[] = [[7, 6.6], [1.5, 8.7], [-4, 8.6], [-9.2, 7.4], [-11, 5], [-9.4, 1.2], [-6, -3.4], [-2, -6], [3, 0]]
+/** Baş: [yukarı, öne]. Profil siluet; yüz ayrıntısı yok. */
+const HEAD: Pt[] = [
+  [12, -1], [10.8, 4.2], [7, 7.6], [2, 8.6], [-3, 8.5], [-7.4, 7.6], [-9.8, 5.2],
+  [-9, 1.4], [-6.6, -3.4], [-4, -7.4], [0.6, -9.8], [6, -9.3], [10.4, -5.8],
+]
 
 function sideArm(arm: Arm, hand: 'fist' | 'flat' | 'relaxed'): Shape[] {
   const upper = (p: Pt[]) => smooth(onBone(arm.shoulder, arm.a1, p))
@@ -73,9 +75,9 @@ function sideArm(arm: Arm, hand: 'fist' | 'flat' | 'relaxed'): Shape[] {
   ]
 }
 
-function sideFoot(leg: Leg, planted: boolean): Shape {
+function sideFoot(leg: Leg, planted: number): Shape {
   // Ayak ucu yere basıyorsa topuk kalksa da parmaklar yere yatık kalır.
-  const toe = planted ? 90 : leg.foot
+  const toe = lerp(leg.foot, 90, planted)
   const at = (u: number, v: number) => along(leg.ankle, leg.foot, u, v)
   const tip = (u: number, v: number) => along(leg.ball, toe, u, v)
   return {
@@ -87,7 +89,7 @@ function sideFoot(leg: Leg, planted: boolean): Shape {
   }
 }
 
-function sideLeg(leg: Leg, planted: boolean): Shape[] {
+function sideLeg(leg: Leg, planted: number): Shape[] {
   const upper = (p: Pt[]) => smooth(onBone(leg.hip, leg.a1, p))
   const lower = (p: Pt[]) => smooth(onBone(leg.knee, leg.a2, p))
   return [
@@ -107,7 +109,7 @@ function sideLeg(leg: Leg, planted: boolean): Shape[] {
 
 function sideTorso(b: Body, breath: number): Shape[] {
   // Nefes yalnızca göğüs ve karın hattını kımıldatır; kemikler oynamaz.
-  const swell = (u: number, v: number) => (u > 14 && u < 52 && v > 0 ? v * (1 + breath * 0.035) : v)
+  const swell = (u: number, v: number) => (u > 14 && u < 52 ? v * (1 + breath * (v > 0 ? 0.05 : 0.02)) : v)
   const on = (pts: Pt[]) => smooth(pts.map(([u, v]) => spinePoint(b.hip, b.torso, b.spine, u, swell(u, v))))
   const neck = spinePoint(b.hip, b.torso, b.spine, 55, -1)
   const up = 180 - b.head
@@ -115,8 +117,7 @@ function sideTorso(b: Body, breath: number): Shape[] {
   const neckAt = (u: number, v: number) => along(neck, up, u, -v)
   return [
     { d: smooth([neckAt(-3, 5.6), neckAt(4, 4.8), neckAt(10, 5), neckAt(16, 4), neckAt(17, -4), neckAt(11, -5.4), neckAt(5, -5.8), neckAt(-4, -8)]), tone: 'skin' },
-    { d: circle(headAt(SKULL.up, SKULL.front), SKULL.r), tone: 'skin' },
-    { d: smooth(JAW.map(([u, v]) => headAt(u, v))), tone: 'skin' },
+    { d: smooth(HEAD.map(([u, v]) => headAt(u, v))), tone: 'skin' },
     { d: on(TORSO.outline), tone: 'skin' },
     { d: on(TORSO.traps), tone: 'belly', muscle: 'traps' },
     { d: on(TORSO.lats), tone: 'belly', muscle: 'lats' },
@@ -162,7 +163,8 @@ function backArm(arm: Arm): Shape[] {
     { d: lower(B.forearmIn), tone: 'belly', muscle: 'forearm' },
     { d: upper(B.biceps), tone: 'belly', muscle: 'biceps' },
     { d: upper(B.triceps), tone: 'belly', muscle: 'triceps' },
-    { d: upper(B.deltoid), tone: 'belly', muscle: 'rearDelt' },
+    // Omuz kası kemiğin üstünü örter: kol kalkınca boyuna doğru toplanır.
+    { d: smooth(onBone(arm.shoulder, arm.a1, B.deltoid, arm.s)), tone: 'belly', muscle: 'rearDelt' },
   ]
 }
 
@@ -227,8 +229,8 @@ function backTorso(b: Body): Shape[] {
 }
 
 /** Arkadan öne doğru sıralı çizim grupları. Sıra ve parça sayısı her karede aynıdır. */
-export function drawBody(b: Body, opts: { breath?: number; hand?: 'fist' | 'flat' | 'relaxed'; planted?: { near: boolean; far: boolean } } = {}): Group[] {
-  const { breath = 0, hand = 'relaxed', planted = { near: false, far: false } } = opts
+export function drawBody(b: Body, opts: { breath?: number; hand?: 'fist' | 'flat' | 'relaxed'; planted?: { near: number; far: number } } = {}): Group[] {
+  const { breath = 0, hand = 'relaxed', planted = { near: 0, far: 0 } } = opts
   if (b.view === 'back') {
     return [
       {

@@ -23,8 +23,9 @@ export const BONE = {
 
 /** Ayak: bilekten topuğa/parmak köküne uzaklık ve bileğin tabandan yüksekliği */
 export const FOOT = { ball: 13, sole: 8 } as const
-/** Yandan görünümde uzak kol ve bacağın kayması: derinlik hissi verir */
+/** Yandan görünümde uzak kol ve bacağın kayması: derinlik hissi verir. Yatay duruşta yalnızca yana kayar. */
 export const FAR: Vec = { x: 4, y: -2 }
+export const FAR_LYING: Vec = { x: 4, y: 0 }
 
 export interface Pose {
   torso: number; spine: number; neck: number; clavicle: number
@@ -124,7 +125,7 @@ function makeLeg(hip: Vec, base: number, h: number, k: number, an: number, s: nu
 export const ballFrom = (ankle: Vec, foot: number) => along(ankle, foot, FOOT.ball, -FOOT.sole)
 
 /** İleri kinematik: açılar ve kalça noktasından bütün eklemler. */
-export function buildBody(p: Pose, view: View, hip: Vec = { x: 0, y: 0 }): Body {
+export function buildBody(p: Pose, view: View, hip: Vec = { x: 0, y: 0 }, far: Vec = FAR): Body {
   const { torso, spine } = p
   const chest = torso + spine
   if (view === 'side') {
@@ -136,8 +137,8 @@ export function buildBody(p: Pose, view: View, hip: Vec = { x: 0, y: 0 }): Body 
         leg: makeLeg(hip, -torso, p.hip, p.knee, p.ankle, 1, view),
       },
       far: {
-        arm: makeArm(add(shoulder, FAR), -chest, p.farShoulder, p.farElbow, p.farWrist, 1),
-        leg: makeLeg(add(hip, FAR), -torso, p.farHip, p.farKnee, p.farAnkle, 1, view),
+        arm: makeArm(add(shoulder, far), -chest, p.farShoulder, p.farElbow, p.farWrist, 1),
+        leg: makeLeg(add(hip, far), -torso, p.farHip, p.farKnee, p.farAnkle, 1, view),
       },
     }
   }
@@ -165,11 +166,12 @@ function twoBone(from: Vec, to: Vec, l1: number, l2: number, bend: 1 | -1, s: nu
 }
 
 /** `hands`: iki elin ortası; arkadan görünümde gövdenin yana kaymasını önler. */
-export type Part = 'hip' | 'hands' | 'hand' | 'elbow' | 'ball' | 'farHand' | 'farElbow' | 'farBall'
+export type Part = 'hip' | 'shoulder' | 'hands' | 'hand' | 'elbow' | 'ball' | 'farHand' | 'farElbow' | 'farBall'
 
 export function partOf(body: Body, part: Part): Vec {
   switch (part) {
     case 'hip': return body.hip
+    case 'shoulder': return body.near.arm.shoulder
     case 'hands': {
       const [a, b] = [body.near.arm.wrist, body.far.arm.wrist]
       return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
@@ -199,6 +201,19 @@ export function reach(body: Body, part: Part, target: Vec): Body {
     return { ...body, [side]: { arm, leg: next } }
   }
   return body
+}
+
+/** Uzak yanı, yakın yanın gövde eksenine göre birebir aynası yapar (arkadan görünüm). */
+export function mirrorBody(body: Body): Body {
+  const flip = (p: Vec): Vec => ({ x: 2 * body.hip.x - p.x, y: p.y })
+  const { arm, leg } = body.near
+  return {
+    ...body,
+    far: {
+      arm: { ...arm, shoulder: flip(arm.shoulder), elbow: flip(arm.elbow), wrist: flip(arm.wrist), s: -arm.s },
+      leg: { ...leg, hip: flip(leg.hip), knee: flip(leg.knee), ankle: flip(leg.ankle), ball: flip(leg.ball), s: -leg.s },
+    },
+  }
 }
 
 /** Çözülmüş gövdeden göreli açıları geri okur (sınır denetimi için). */
