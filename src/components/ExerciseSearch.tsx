@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { CATEGORIES, EQUIPMENT, EXERCISES, type Exercise } from '../data/exercises'
 import { findExercises, NO_FILTER, type Filter } from '../logic/search'
 
@@ -10,9 +10,15 @@ const present = <T extends string>(labels: Record<T, string>, key: (e: Exercise)
 const CATEGORY = present(CATEGORIES, (e) => e.category)
 const TOOLS = present(EQUIPMENT, (e) => e.equipment)
 
-/** Hareket arama ve süzme; hem kütüphanede hem antrenmana hareket eklerken kullanılır. */
-export function ExerciseSearch({ children }: { children: (list: Exercise[]) => ReactNode }) {
-  const [filter, setFilter] = useState<Filter>(NO_FILTER)
+/**
+ * Hareket arama ve süzme; hem kütüphanede hem antrenmana hareket eklerken kullanılır.
+ * `kept` verilirse süzgeç orada saklanır ve ekran yeniden açılınca kaldığı gibi gelir.
+ */
+export function ExerciseSearch({ kept, children }: { kept?: { filter: Filter }; children: (list: Exercise[]) => ReactNode }) {
+  const [filter, setFilter] = useState<Filter>(kept?.filter ?? NO_FILTER)
+  useEffect(() => {
+    if (kept) kept.filter = filter
+  }, [kept, filter])
   const set = (change: Partial<Filter>) => setFilter((f) => ({ ...f, ...change }))
   const list = findExercises(EXERCISES, filter)
   const active = filter.text !== '' || !!(filter.category || filter.difficulty || filter.equipment)

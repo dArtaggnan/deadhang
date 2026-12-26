@@ -295,11 +295,11 @@ const TOE_X = 7
 const RAISED_ANKLE = 15
 
 /** Bakış: başın çaprazından ve biraz yukarıdan. Yakın yan izleyene dönüktür, baş sağdadır. */
-const [YAW, PITCH] = [42 * RAD, 17 * RAD]
+const [YAW, PITCH] = [50 * RAD, 19 * RAD]
 /** Dünya noktasını (x yana, y aşağı, z ayaktan başa) bakış uzayına çevirir; boylar değişmez */
-export function seeFront([x, y, z]: readonly [number, number, number]): [number, number, number] {
-  const depth = z * Math.cos(YAW) + x * Math.sin(YAW)
-  return [z * Math.sin(YAW) - x * Math.cos(YAW), y * Math.cos(PITCH) + depth * Math.sin(PITCH), depth * Math.cos(PITCH) - y * Math.sin(PITCH)]
+export function seeFront([x, y, z]: readonly [number, number, number], yaw = YAW): [number, number, number] {
+  const depth = z * Math.cos(yaw) + x * Math.sin(yaw)
+  return [z * Math.sin(yaw) - x * Math.cos(yaw), y * Math.cos(PITCH) + depth * Math.sin(PITCH), depth * Math.cos(PITCH) - y * Math.sin(PITCH)]
 }
 /** Bakış uzayındaki noktanın dikine altındaki zemin noktası */
 export function floorUnder([x, y, z]: readonly [number, number, number]): [number, number, number] {
@@ -356,7 +356,10 @@ export function buildFront(p: Pose, grips: Grips): Body {
 }
 
 /** Oturuşta sabit bilekler: orta çizgiden uzaklık, yükseklik, öne uzaklık. Eller göğse göre: yana, aşağı, öne. */
-const SEAT = { hip: 12, ankle: [7, -23, 53], hold: [2.6, 17, 25] } as const
+const SEAT = { hip: 12, ankle: [7, -23, 53], hold: [2.2, 20, 26] } as const
+/** Oturan kişiye daha yandan bakılır: geriye yaslanan gövde ve dizler açıkça görünür */
+const SIT_YAW = 57 * RAD
+export const seeSit = (p: readonly [number, number, number]) => seeFront(p, SIT_YAW)
 export function buildSit(p: Pose): Body {
   const [lean, twist] = [-p.torso * RAD, p.twist * RAD]
   // Gövdenin kendi eksenleri: yukarı, sırt, yakın yan
@@ -370,12 +373,12 @@ export function buildSit(p: Pose): Body {
   }
   const xy = (q: Point3): Vec => ({ x: q[0], y: q[1] })
   const make = (s: 1 | -1) => {
-    const S = seeFront(onChest(s * BONE.clavicle, 0, 0, twist))
-    // Eller gövdeden biraz fazla döner, yana giderken kalçaya doğru alçalır
-    const T = seeFront(onChest(s * SEAT.hold[0], SEAT.hold[1] + 7 * Math.sin(twist) ** 2, SEAT.hold[2], twist * 1.5))
-    const pole = seeFront([s * 0.8, 0.7, -0.25])
+    const S = seeSit(onChest(s * BONE.clavicle, 0, 0, twist))
+    // Eller gövdeden biraz fazla döner; dizlerin üstünden yüksek geçer, yanda kalçaya doğru alçalır
+    const T = seeSit(onChest(s * SEAT.hold[0], SEAT.hold[1] + 34 * Math.sin(twist) ** 2, SEAT.hold[2], twist * 1.3))
+    const pole = seeSit([s * 0.9, 0.3, -0.25])
     const arm = arm3(S, T, pole, -s)
-    const l = bend3(seeFront([s * BONE.hipHalf, hip[1], 0]), seeFront([s * SEAT.ankle[0], SEAT.ankle[1], SEAT.ankle[2]]), BONE.thigh, BONE.shin, seeFront([s * 0.12, -1, 0]), -s)
+    const l = bend3(seeSit([s * BONE.hipHalf, hip[1], 0]), seeSit([s * SEAT.ankle[0], SEAT.ankle[1], SEAT.ankle[2]]), BONE.thigh, BONE.shin, seeSit([s * 0.12, -1, 0]), -s)
     const [z, az] = [l.deep.z, arm.deep!.z]
     const leg: Leg = { hip: l.from, knee: l.mid, ankle: l.to, ball: l.to, a1: l.a1, a2: l.a2, foot: 90, s: -s, deep: l.deep }
     const point = (q: Vec, d: number): Point3 => [q.x, q.y, d]
@@ -386,17 +389,17 @@ export function buildSit(p: Pose): Body {
     return { arm, leg, solid }
   }
   const [n, f] = [make(1), make(-1)]
-  const pelvis = seeFront(hip)
+  const pelvis = seeSit(hip)
   return {
     view: 'sit', hip: xy(pelvis), torso: p.torso, spine: 0, head: p.neck, near: { arm: n.arm, leg: n.leg }, far: { arm: f.arm, leg: f.leg },
     solid: {
-      hip: pelvis, chest: seeFront([0, hip[1] + up[1] * 49, up[2] * 49]), back: seeFront(back), side: seeFront([1, 0, 0]), twist,
-      calf: seeFront([0, 1, -0.7]), near: n.solid, far: f.solid,
+      hip: pelvis, chest: seeSit([0, hip[1] + up[1] * 49, up[2] * 49]), back: seeSit(back), side: seeSit([1, 0, 0]), twist,
+      calf: seeSit([0, 1, -0.7]), near: n.solid, far: f.solid,
     },
   }
 }
 /** Oturan gövdenin sabit kalça noktası, ekranda */
-export const SEAT_HIP: Vec = { x: seeFront([0, -SEAT.hip, 0])[0], y: seeFront([0, -SEAT.hip, 0])[1] }
+export const SEAT_HIP: Vec = { x: seeSit([0, -SEAT.hip, 0])[0], y: seeSit([0, -SEAT.hip, 0])[1] }
 
 /** Çaprazdan ayakta duruş: ayakların orta çizgiden uzaklığı, omuzdan bileğe uzanan kol boyu */
 const POST = { hip: 94.2, foot: 11, arm: 56.7 } as const

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { ToastProvider } from './components/Toast'
 import { hasTabs, Tabs } from './components/Tabs'
 import { UpdateBanner } from './components/UpdateBanner'
@@ -6,7 +6,7 @@ import { useRoute } from './router'
 import { GoalForm } from './screens/GoalForm'
 import { Goals } from './screens/Goals'
 import { MoveDetail } from './screens/MoveDetail'
-import { Moves } from './screens/Moves'
+import { Moves, movesView } from './screens/Moves'
 import { NewGoal } from './screens/NewGoal'
 import { PlanDay } from './screens/PlanDay'
 import { Preview } from './screens/Preview'
@@ -20,9 +20,12 @@ import { useToday } from './useToday'
 export function App() {
   const route = useRoute()
   const today = useToday()
+  const previous = useRef(route)
   useEffect(() => {
+    const back = route === '/hareketler' && previous.current.startsWith('/hareketler/')
+    previous.current = route
     // Süslü parantez şart: scrollTo yeni tarayıcılarda Promise döndürür, React bunu temizleme işlevi sanır.
-    window.scrollTo(0, 0)
+    window.scrollTo(0, back ? movesView.scroll : 0)
   }, [route])
 
   const [, section, id, preset] = route.split('/')

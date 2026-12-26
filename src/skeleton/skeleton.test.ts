@@ -3,8 +3,9 @@ import { EXERCISES } from '../data/exercises'
 import { FRAMES } from '../data/frames'
 import { drawBody } from './body'
 import { measureBox } from './Figure'
+import { HANDS } from './hands'
 import { centerOfMass, contactTargets, durationOf, mirrored, sample, timeOfFrame, type Motion } from './motion'
-import { anglesOf, BONE, buildBody, dist, floorUnder, FOOT, HEEL, LIMITS, partOf, pose, reach, seeFront, spinePoint, type Arm, type Body, type JointKey, type Leg } from './rig'
+import { along, anglesOf, BONE, buildBody, dist, floorUnder, FOOT, HEEL, LIMITS, partOf, pose, reach, seeFront, spinePoint, type Arm, type Body, type JointKey, type Leg } from './rig'
 
 const FPS = 60
 const times = (m: Motion) => Array.from({ length: Math.ceil(durationOf(m) * FPS) }, (_, i) => i / FPS)
@@ -178,6 +179,37 @@ describe.each(EXERCISES.map((e) => [e.name, e.motion] as const))('%s', (_name, m
         if (key !== 'clavicle') expect(Math.abs(solved[key] - f.pose[key]), `kare ${i} ${key}`).toBeLessThan(m.jump || m.quick ? (/houlder|lbow/.test(key) ? 18 : 8) : 6)
       }
     })
+  })
+
+  it('barı üstten tutan elin başparmağı içe, öbür ele bakar', () => {
+    if (m.view !== 'back') return
+    expect(m.hand).toBe('over')
+    // Başparmak, dört parmaktan sonra gelen son parmaktır
+    const [, tip] = HANDS.over.fingers.at(-1)!
+    for (const { near, far } of samples.map((s) => s.body)) {
+      const thumbs = [near.arm, far.arm].map((a) => along(a.wrist, a.hand, tip[0], tip[1], a.s))
+      expect(dist(thumbs[0]!, thumbs[1]!)).toBeLessThan(dist(near.arm.wrist, far.arm.wrist) - 4)
+    }
+  })
+
+  it('kaslar bir kareden diğerine yer değiştirmez', () => {
+    if (!samples[0]!.body.solid) return
+    const area = (p: number[][]) => Math.abs(p.reduce((sum, [x, y], i) => { const [a, b] = p[(i + 1) % p.length]!; return sum + x! * b! - a! * y! }, 0)) / 2
+    const read = (b: Body) => drawBody(b).flatMap((g) => g.shapes.filter((s) => s.muscle).map((s) => {
+      const n = s.d.match(/-?\d+\.\d+/g)!.map(Number)
+      const points = Array.from({ length: Math.floor((n.length - 2) / 6) }, (_, i) => [n[6 * i + 6]!, n[6 * i + 7]!])
+      return { key: `${g.id} ${s.muscle}`, size: points.length ? area(points) : 0, x: points.reduce((v, p) => v + p[0]!, 0) / points.length, y: points.reduce((v, p) => v + p[1]!, 0) / points.length }
+    }))
+    let last = read(samples.at(-1)!.body)
+    for (const { body } of samples) {
+      const now = read(body)
+      now.forEach((q, i) => {
+        const p = last[i]!
+        // Köşeden dönüp kaybolan ince parçalar sayılmaz
+        if (q.size > 6 && p.size > 6) expect(Math.hypot(q.x - p.x, q.y - p.y), q.key).toBeLessThan(6)
+      })
+      last = now
+    }
   })
 
   it('parça sayısı ve sırası her karede aynı, yollar geçerli', () => {

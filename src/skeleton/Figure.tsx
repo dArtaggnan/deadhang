@@ -178,5 +178,5 @@ export function Figure({ motion, primary, secondary = [], label, speed = 1, play
 /** Çaprazdan bakınca zeminin arka kenarı ayakların gerisinde kalır */
 const floorTop = (m: Motion) => (m.view === 'front' || m.view === 'sit' || m.view === 'quarter' ? -22 : 0)
 
-const edgeOf = (g: Group) => g.shapes.filter((s) => s.tone === 'skin' || s.tone === 'short' || s.tone === 'shoe').map((s) => s.d).join('')
+const edgeOf = (g: Group) => g.shapes.filter((s) => !s.merge && (s.tone === 'skin' || s.tone === 'short' || s.tone === 'shoe')).map((s) => s.d).join('')
 

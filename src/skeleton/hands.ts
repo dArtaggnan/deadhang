@@ -6,10 +6,10 @@ import type { Pt } from './draw'
 
 /**
  * flat: avuç yerde veya duvarda, parmaklar önde. flatBack: parmaklar ayaklara dönük (pseudo planche).
- * fist: yumruk. relaxed: serbest. grip: yandan, barı üstten saran el (paralel bar).
+ * fist: yumruk. relaxed: serbest, yandan. edge: serbest, önden; başparmak izleyene dönük olduğu için kolun her yüksekliğinde doğru durur. grip: yandan, barı üstten saran el (paralel bar).
  * hook/hookUnder: yandan, ucundan görülen barı üstten veya alttan tutan el. over/under: arkadan, barı üstten veya alttan tutan el.
  */
-export type HandKind = 'fist' | 'flat' | 'flatBack' | 'relaxed' | 'grip' | 'hook' | 'hookUnder' | 'over' | 'under' | 'front'
+export type HandKind = 'edge' | 'fist' | 'flat' | 'flatBack' | 'relaxed' | 'grip' | 'hook' | 'hookUnder' | 'over' | 'under' | 'front'
 
 export interface HandShape {
   palm: Pt[]
@@ -56,6 +56,14 @@ export const HANDS: Record<HandKind, HandShape> = {
       [[7.2, 2.5], [14.2, 2.7], 1.05, 0.8], [[7.8, 0.8], [15.8, 1], 1.05, 0.8], [[7.6, -0.9], [15, -0.8], 1.05, 0.8], [[7, -2.4], [12.6, -2.5], 0.95, 0.7],
     ],
   },
+  edge: {
+    palm: [[-1, 2.6], [3, 3.3], [7.6, 3.3], [8.6, 0], [7.8, -3.2], [3, -3.3], [-1, -2.6]],
+    fingers: [
+      [[7.2, 2.5], [13.4, 3], 1.05, 0.8], [[7.8, 0.8], [15.4, 1.1], 1.05, 0.8], [[7.8, -0.9], [15.8, -0.9], 1.05, 0.8], [[7.2, -2.4], [14, -2.8], 1.05, 0.8],
+      [[1.6, -0.8], [7.6, 0.3], 1.4, 1],
+    ],
+    creases: [[[3.4, 1.05], [8.2, 1.6]], [[3.4, -2], [8.6, -0.95]]],
+  },
   fist: {
     palm: [[-1, 2.9], [3, 4], [7, 3.8], [8.4, 2], [8.4, -2.6], [7, -4.1], [3, -4], [-1, -2.7]],
     fingers: [
@@ -73,14 +81,15 @@ export const HANDS: Record<HandKind, HandShape> = {
   },
   hook: flip(hookUnder),
   hookUnder,
-  over: {
+  // Avuç karşıya bakar: başparmaklar içe, birbirine dönüktür
+  over: flip({
     palm: [[-2, 2.9], [1.6, 4.2], [5.4, 4.5], [6.2, 0], [5.4, -4.5], [1.6, -4], [-2, -2.8]],
     fingers: [
       [[4.4, 3.4], [7.2, 3.4], 1.25, 1.15], [[4.6, 1.15], [8, 1.15], 1.25, 1.15], [[4.6, -1.1], [8.1, -1.1], 1.25, 1.15], [[4.4, -3.35], [7.6, -3.35], 1.25, 1.15],
       [[0.8, -3.4], [4.2, -5.3], 1.25, 0.95],
     ],
     creases: [[[3.8, 2.3], [8.4, 2.3]], [[3.8, 0], [8.9, 0]], [[3.8, -2.25], [8.7, -2.25]]],
-  },
+  }),
   under: {
     palm: [[-2, 2.9], [1.6, 4.4], [6.4, 4.4], [7.6, 0], [6.4, -4.4], [1.6, -4.2], [-2, -2.8]],
     fingers: [

@@ -27,7 +27,7 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - `npm run dev`, `npm test`, `npm run build`, `npm run e2e`
 - `npm run icons`: ikonları `scripts/icon.svg` dosyasından üretir.
 - `node scripts/poses.mjs [hareket]`: her hareketin başlangıç, orta ve bitiş pozunu `e2e/shots/pozlar-*.png` olarak çeker (önce `npm run build` ve `npm run preview -- --port 4173`).
-- `node scripts/strip.mjs [hareket]`: bir turu eşit aralıklı karelere böler, `e2e/shots/serit-*.png` (sunucu gerekmez). Akışı görmek için üç poz yetmez, buna bak.
+- `node scripts/strip.mjs [hareket]`: bir turu eşit aralıklı karelere böler, `e2e/shots/serit-*.png` (sunucu gerekmez). `FROM`/`TO` (saniye) bir anı yakından gösterir. Akışı görmek için üç poz yetmez, buna bak.
 - `npm run frames`: hareketlerin çerçevelerini `src/data/frames.ts` dosyasına yazar. Poz veya gövde çizimi değişince çalıştır; test eskisini yakalar.
 - `node scripts/solve-pose.mjs`: el/ayak yerinden eklem açısı bulan yazım yardımcısı.
 
@@ -78,6 +78,9 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Havada taşınan ayağın parmak ucu geriye uzar (`ankle` negatif), yoksa yere girer.
 - Nesneler `props` ile verilir: `wall`, `bench`, `rail` (iki paralel bar; biri gövdenin arkasında, biri önünde), `barEnd` (ucundan görülen barfiks barı). Diz üstü hareketlerde kök nokta `knee`, topuk üstündekilerde `ankle` olur.
 - Eller `src/skeleton/hands.ts` içinde: her harekette parmaklı, tutuşa göre seçilir (`hand`). Barı tutan el bara gerçekten değmeli, havada durmamalı.
+- Başparmak yönü: barı üstten tutan elde (`over`) içe, öbür ele bakar; önden ayakta serbest elde (`edge`) izleyene dönüktür. Yatarken gövdenin yanındaki eller yere değer.
+- Üç boyutlu kolda kasların yönü kolun büküldüğü düzlemden bulunur (`hinge`), `pole`'dan değil; yoksa derin bükülmede kaslar ters yana sıçrar.
+- Russian twist daha yandan görünür (`SIT_YAW`); kollar bir yanda bacakların önünde, öbür yanda arkasında çizilir. Komşu grupla birleşen şort `merge: true` alır, çevresine boşluk çizilmez.
 - Arkadan görünümde sol yan sağın birebir aynasıdır (`mirrorBody`). Yatay hareketlerde `lying: true`.
 - Uzuv boyu sabit, temas eden el/ayak kaymaz, eklem ters bükülmez, zemine batmaz, kareler arası sıçrama olmaz. Hepsi `skeleton.test.ts` ile her harekette denetlenir.
 - Gerçekçilik ölçülü: uzuv kenarlarında ince gölge (`shade`), kas kenarında ara ton, yerde gölge (`shadow`). SVG filtresi veya renk geçişi kullanma, telefonda ağır kalır. Kulaklar başa yapışık ve küçük (kullanıcı kepçe kulak istemedi).
@@ -86,6 +89,7 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Önizleme: `#/onizleme`, sabit pozlar: `#/onizleme/pozlar`.
 
 ## Tuzaklar
+- Hareketler ekranının süzgeci ve listedeki yeri `movesView` içinde durur; hareketten geri dönünce kaldığı yerden açılır (`App.tsx`).
 - Düzenleme ekranında değişikliği render'daki eski değerden değil `latest` ref'inden türet; hızlı dokunuşta kayıp olur.
 - E2E'de saat `page.clock` ile yönetilir; ana buton adım başında 600 ms basılamaz, önce `runFor(700)`.
 - `useEffect(() => window.scrollTo(...))` yazma: Chromium'da Promise döner, React onu temizleme işlevi sanıp çöker. Gövdeyi süslü parantezle yaz.

@@ -110,10 +110,10 @@ export const MOTIONS = {
     view: 'side', ground: true, lying: true, hand: 'flat', peak: 2,
     root: { part: 'shoulder', at: { x: -50, y: -12.6 } },
     frames: [
-      { pose: pose({ torso: -89, spine: -1, neck: 8, shoulder: -7, elbow: 7, wrist: 4, hip: 6, knee: 5, ankle: -34 }), hold: 0.08, move: 0.5 },
-      { pose: pose({ torso: -91, spine: 1, neck: 9, shoulder: -7, elbow: 7, wrist: 4, hip: 46, knee: 11, ankle: -30 }), move: 0.5 },
-      { pose: pose({ torso: -96, spine: 6, neck: 10, shoulder: -7, elbow: 7, wrist: 4, hip: 82, knee: 5, ankle: -26 }), hold: 0.1, move: 0.75 },
-      { pose: pose({ torso: -91, spine: 1, neck: 9, shoulder: -7, elbow: 7, wrist: 4, hip: 45, knee: 4, ankle: -30 }), move: 0.85 },
+      { pose: pose({ torso: -89, spine: -1, neck: 8, shoulder: -14, elbow: 11.4, wrist: 2.6, hip: 6, knee: 5, ankle: -34 }), hold: 0.08, move: 0.5 },
+      { pose: pose({ torso: -91, spine: 1, neck: 9, shoulder: -14, elbow: 11.4, wrist: 2.6, hip: 46, knee: 11, ankle: -30 }), move: 0.5 },
+      { pose: pose({ torso: -96, spine: 6, neck: 10, shoulder: -14, elbow: 11.4, wrist: 2.6, hip: 82, knee: 5, ankle: -26 }), hold: 0.1, move: 0.75 },
+      { pose: pose({ torso: -91, spine: 1, neck: 9, shoulder: -14, elbow: 11.4, wrist: 2.6, hip: 45, knee: 4, ankle: -30 }), move: 0.85 },
     ],
   },
 
@@ -167,7 +167,7 @@ export const MOTIONS = {
   },
   // Önden: eller göğsün altında birleşik, dirsekler gövdeye yakın kalır.
   'elmas-sinav': {
-    view: 'front', ground: true, hand: 'flat', peak: 2, grips: { near: { x: 5.6, z: 118 }, far: { x: -5.6, z: 118 } },
+    view: 'front', ground: true, hand: 'flat', peak: 2, grips: { near: { x: 9.4, z: 118 }, far: { x: -9.4, z: 118 } },
     root: { part: 'ball', at: FRONT_BALL },
     frames: [
       { pose: pose({ torso: 72.1, flare: 42 }), hold: 0.12, move: 0.66 },
@@ -433,10 +433,10 @@ export const MOTIONS = {
     root: { part: 'shoulder', at: { x: -50, y: -12.6 } },
     contacts: [{ part: 'ball', at: 0 }, { part: 'farBall', at: 0 }, { part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
     frames: [
-      { pose: pose({ torso: -89, spine: -1, neck: 6, shoulder: -7, elbow: 7, wrist: 4, hip: 57.3, knee: 127.9, ankle: -18.5 }), hold: 0.12, move: 0.4 },
-      { pose: pose({ torso: -99, spine: 2, neck: 13, shoulder: -14, elbow: 7, wrist: 4, hip: 35.5, knee: 125, ankle: -9.5 }), move: 0.42 },
-      { pose: pose({ torso: -114, spine: 1, neck: 29, shoulder: -30, elbow: 7, wrist: 4, hip: 0.7, knee: 111.8, ankle: -2.9 }), hold: 0.15, move: 0.6 },
-      { pose: pose({ torso: -101, spine: 3, neck: 14, shoulder: -15, elbow: 7, wrist: 4, hip: 31.4, knee: 124.1, ankle: -8.3 }), move: 0.62 },
+      { pose: pose({ torso: -89, spine: -1, neck: 6, shoulder: -14, elbow: 11.4, wrist: 2.6, hip: 57.3, knee: 127.9, ankle: -18.5 }), hold: 0.12, move: 0.4 },
+      { pose: pose({ torso: -99, spine: 2, neck: 13, shoulder: -21, elbow: 11.4, wrist: 2.6, hip: 35.5, knee: 125, ankle: -9.5 }), move: 0.42 },
+      { pose: pose({ torso: -114, spine: 1, neck: 29, shoulder: -37, elbow: 11.4, wrist: 2.6, hip: 0.7, knee: 111.8, ankle: -2.9 }), hold: 0.15, move: 0.6 },
+      { pose: pose({ torso: -101, spine: 3, neck: 14, shoulder: -22, elbow: 11.4, wrist: 2.6, hip: 31.4, knee: 124.1, ankle: -8.3 }), move: 0.62 },
     ],
   },
   // Bir ayak yerde; öbür bacak uyluklar yan yana kalacak biçimde düz uzanır.
@@ -445,10 +445,10 @@ export const MOTIONS = {
     root: { part: 'shoulder', at: { x: -50, y: -12.6 } },
     contacts: [{ part: 'ball', at: 0 }, { part: 'hand', at: 0 }, { part: 'farHand', at: 0 }],
     frames: [
-      { pose: pose({ torso: -89, spine: -1, neck: 6, shoulder: -7, elbow: 7, wrist: 4, hip: 57.3, knee: 127.9, ankle: -18.5, far: { hip: 57.3, knee: 4, ankle: -16 } }), hold: 0.12, move: 0.4 },
-      { pose: pose({ torso: -99, spine: 2, neck: 13, shoulder: -14, elbow: 7, wrist: 4, hip: 35.5, knee: 125, ankle: -9.5, far: { hip: 35.5, knee: 4, ankle: -16 } }), move: 0.42 },
-      { pose: pose({ torso: -114, spine: 1, neck: 29, shoulder: -30, elbow: 7, wrist: 4, hip: 0.7, knee: 111.8, ankle: -2.9, far: { hip: 0.7, knee: 4, ankle: -16 } }), hold: 0.15, move: 0.6 },
-      { pose: pose({ torso: -101, spine: 3, neck: 14, shoulder: -15, elbow: 7, wrist: 4, hip: 31.4, knee: 124.1, ankle: -8.3, far: { hip: 31.4, knee: 4, ankle: -16 } }), move: 0.62 },
+      { pose: pose({ torso: -89, spine: -1, neck: 6, shoulder: -14, elbow: 11.4, wrist: 2.6, hip: 57.3, knee: 127.9, ankle: -18.5, far: { hip: 57.3, knee: 4, ankle: -16 } }), hold: 0.12, move: 0.4 },
+      { pose: pose({ torso: -99, spine: 2, neck: 13, shoulder: -21, elbow: 11.4, wrist: 2.6, hip: 35.5, knee: 125, ankle: -9.5, far: { hip: 35.5, knee: 4, ankle: -16 } }), move: 0.42 },
+      { pose: pose({ torso: -114, spine: 1, neck: 29, shoulder: -37, elbow: 11.4, wrist: 2.6, hip: 0.7, knee: 111.8, ankle: -2.9, far: { hip: 0.7, knee: 4, ankle: -16 } }), hold: 0.15, move: 0.6 },
+      { pose: pose({ torso: -101, spine: 3, neck: 14, shoulder: -22, elbow: 11.4, wrist: 2.6, hip: 31.4, knee: 124.1, ankle: -8.3, far: { hip: 31.4, knee: 4, ankle: -16 } }), move: 0.62 },
     ],
   },
   // Parmak kökleri basamağın kenarında: topuk önce basamağın altına iner, sonra yükselir.
@@ -601,24 +601,24 @@ export const MOTIONS = {
     root: { part: 'hand', at: { x: 0, y: -4 } },
     contacts: [{ part: 'farHand', at: 0 }],
     frames: [
-      { pose: pose({ torso: 82, spine: 14, neck: -22, shoulder: 72.8, elbow: 7.8, wrist: -74.6, hip: 120, knee: 138, ankle: -45 }), move: 1.7 },
-      { pose: pose({ torso: 82, spine: 14, neck: -22, shoulder: 71.7, elbow: 9.3, wrist: -74.9, hip: 121, knee: 138, ankle: -45 }), move: 2.1 },
+      { pose: pose({ torso: 82, spine: 14, neck: -22, shoulder: 72.8, elbow: 7.8, wrist: -74.6, hip: 120, knee: 138, ankle: -45, far: { ankle: -48 } }), move: 1.7 },
+      { pose: pose({ torso: 82, spine: 14, neck: -22, shoulder: 71.7, elbow: 9.3, wrist: -74.9, hip: 121, knee: 138, ankle: -45, far: { ankle: -48 } }), move: 2.1 },
     ],
   },
   // İki küçük sıçrama: ayaklar yalnızca havadayken açılıp kapanır, dizler inişi yumuşatır.
   'jumping-jack': {
-    view: 'stand', ground: true, quick: true, travel: true, hand: 'relaxed', peak: 4,
-    stance: { near: { x: 9, turn: 14 }, far: { x: -9, turn: 14 } },
+    view: 'stand', ground: true, quick: true, travel: true, hand: 'edge', peak: 4,
+    stance: { near: { x: 9, turn: 7 }, far: { x: -9, turn: 7 } },
     root: { part: 'hip', at: { x: 0, y: -94 } },
     frames: [
-      { pose: pose({ torso: 3, drop: 6, shoulder: 9, elbow: 10 }), hold: 0.04, move: 0.13 },
-      { pose: pose({ torso: 1, drop: -3, rise: 5, clavicle: 2, shoulder: 42, elbow: 14 }), move: 0.12 },
-      { pose: pose({ drop: -8, step: 12.5, rise: 15, clavicle: 10, shoulder: 98, elbow: 20 }), move: 0.12 },
-      { pose: pose({ torso: 1, drop: 0, step: 25, rise: 4, clavicle: 20, shoulder: 142, elbow: 22 }), move: 0.12 },
-      { pose: pose({ torso: 3, drop: 8, step: 25, clavicle: 26, shoulder: 160, elbow: 24 }), hold: 0.04, move: 0.13 },
-      { pose: pose({ torso: 1, drop: 0, step: 25, rise: 5, clavicle: 20, shoulder: 136, elbow: 20 }), move: 0.12 },
-      { pose: pose({ drop: -7, step: 12.5, rise: 15, clavicle: 10, shoulder: 88, elbow: 16 }), move: 0.12 },
-      { pose: pose({ torso: 1, drop: -2, rise: 4, clavicle: 2, shoulder: 36, elbow: 12 }), move: 0.12 },
+      { pose: pose({ torso: 3, drop: 6, shoulder: 11, elbow: 3, wrist: -9 }), hold: 0.04, move: 0.13 },
+      { pose: pose({ torso: 1, drop: -3, rise: 5, clavicle: 2, shoulder: 42, elbow: 10, wrist: -6 }), move: 0.12 },
+      { pose: pose({ drop: -8, step: 12.5, rise: 15, clavicle: 10, shoulder: 98, elbow: 20, wrist: -8 }), move: 0.12 },
+      { pose: pose({ torso: 1, drop: 0, step: 25, rise: 4, clavicle: 20, shoulder: 146, elbow: 34, wrist: -16 }), move: 0.12 },
+      { pose: pose({ torso: 3, drop: 8, step: 25, clavicle: 26, shoulder: 166, elbow: 46, wrist: -26 }), hold: 0.04, move: 0.13 },
+      { pose: pose({ torso: 1, drop: 0, step: 25, rise: 5, clavicle: 20, shoulder: 142, elbow: 32, wrist: -16 }), move: 0.12 },
+      { pose: pose({ drop: -7, step: 12.5, rise: 15, clavicle: 10, shoulder: 90, elbow: 18, wrist: -8 }), move: 0.12 },
+      { pose: pose({ torso: 1, drop: -2, rise: 4, clavicle: 2, shoulder: 37, elbow: 9, wrist: -6 }), move: 0.12 },
     ],
   },
   // Şınav duruşunda dizler sırayla göğse; ayaklar havada yer değiştirirken kalça hafifçe yükselir.

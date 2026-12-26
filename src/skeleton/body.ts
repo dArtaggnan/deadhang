@@ -6,12 +6,13 @@
 import { circle, onBone, rims, smooth, type Pt } from './draw'
 import { HANDS, type HandKind } from './hands'
 import type { Muscle } from './muscles'
-import { add, along, floorUnder, FOOT, lerp, seeFront, spinePoint, type Arm, type Body, type Leg, type Solid, type Vec } from './rig'
-import { blob, fine, oblate, flat, minus, outline, patch, plus, rim, tube, unit, type Profile, type Ring, type V3 } from './solid'
+import { add, along, floorUnder, FOOT, lerp, seeFront, seeSit, spinePoint, type Arm, type Body, type Leg, type Solid, type Vec } from './rig'
+import { blob, cross, fine, oblate, flat, minus, outline, patch, plus, rim, tube, unit, type Profile, type Ring, type V3 } from './solid'
 
 /** shade: uzvun ışık almayan kenarı; kasın da üstüne biner. shadow: yere düşen gölge. fold: şortun kabaran yeri */
 export type Tone = 'skin' | 'belly' | 'short' | 'shoe' | 'crease' | 'shade' | 'shadow' | 'fold'
-export interface Shape { d: string; tone: Tone; muscle?: Muscle }
+/** merge: çevresine boşluk çizilmez, komşu grupla tek parça görünür */
+export interface Shape { d: string; tone: Tone; muscle?: Muscle; merge?: boolean }
 /** Aynı gruptaki parçalar tek siluet gibi çizilir; gruplar arasında ince boşluk kalır. */
 export interface Group { id: string; far: boolean; shapes: Shape[] }
 
@@ -89,7 +90,7 @@ function sideArm(arm: Arm, hand: HandKind): Shape[] {
   return [
     ...handShapes(arm.wrist, arm.hand, hand),
     { d: upper(S.upperArm), tone: 'skin' },
-    { d: circle(arm.shoulder, 6.9), tone: 'skin' },
+    { d: circle(arm.shoulder, 7.6), tone: 'skin' },
     { d: circle(arm.elbow, 4.6), tone: 'skin' },
     { d: lower(S.forearm), tone: 'skin' },
     { d: lower(S.flexor), tone: 'belly', muscle: 'forearm' },
@@ -185,8 +186,10 @@ const B = {
 function backArm(arm: Arm, hand: HandKind): Shape[] {
   const upper = (p: Pt[]) => smooth(onBone(arm.shoulder, arm.a1, p.map(([u, v]) => [u, -v] as Pt), arm.s))
   const lower = (p: Pt[]) => smooth(onBone(arm.elbow, arm.a2, p.map(([u, v]) => [u, -v] as Pt), arm.s))
+  const deltoid = smooth(onBone(arm.shoulder, arm.a1, B.deltoid, arm.s))
   return [
     { d: upper(B.upperArm), tone: 'skin' },
+    { d: deltoid, tone: 'skin' },
     { d: circle(arm.elbow, 4.8), tone: 'skin' },
     { d: lower(B.forearm), tone: 'skin' },
     ...handShapes(arm.wrist, arm.hand, hand, arm.s),
@@ -195,7 +198,7 @@ function backArm(arm: Arm, hand: HandKind): Shape[] {
     { d: upper(B.biceps), tone: 'belly', muscle: 'biceps' },
     { d: upper(B.triceps), tone: 'belly', muscle: 'triceps' },
     // Omuz kası kemiğin üstünü örter: kol kalkınca boyuna doğru toplanır.
-    { d: smooth(onBone(arm.shoulder, arm.a1, B.deltoid, arm.s)), tone: 'belly', muscle: 'rearDelt' },
+    { d: deltoid, tone: 'belly', muscle: 'rearDelt' },
     boneShade(arm.elbow, arm.a2, B.forearm, arm.s),
     boneShade(arm.shoulder, arm.a1, B.upperArm, arm.s),
   ]
@@ -286,13 +289,13 @@ const FRONT_DELT: Pt[] = [[-5.6, 0], [-4, 4.8], [1.5, 6], [7, 4.4], [12.5, 0.4],
 /** Gövde: [kalçadan uzaklık, yarı genişlik, yarı kalınlık, sırta kayma] */
 const TRUNK: Profile = fine([
   [-11, 8, 6.5], [-6, 13.6, 9.4, 0.6], [0, 15.8, 10.4, 0.8], [6, 15.2, 9.9, 0.5], [13, 13.9, 9, 0], [20, 13.2, 8.8, -0.2], [28, 14.8, 9.9, -0.2],
-  [36, 17.6, 11.2, -0.2], [43, 18.6, 11.4, 0], [49, 17, 10, 0.8], [54, 11.5, 7.6, 1.6], [58, 6.6, 6.2, 1.6], [64, 5.8, 5.8, 1], [70, 5.6, 5.6, 0.4],
+  [36, 17.6, 11.2, -0.2], [43, 18.6, 11.4, 0], [49, 17, 10, 0.8], [54, 11.5, 7.6, 1.6], [58, 6.6, 6.2, 1.6], [64, 5.8, 5.8, 1], [68, 5.2, 5.2, 0.6], [72, 3, 3, 0.2],
 ])
 const TRUNK_SHORT: Profile = TRUNK.slice(0, 12).map(([u, a, b, c]) => [u, a + 0.5, b + 0.5, c] as const)
 /** Baş: çene yere bakar */
 const SKULL: Profile = fine([[-10, 3, 3, -4.4], [-8, 5.4, 5.6, -3.2], [-4, 7.2, 8, -1.4], [0, 7.9, 9, -0.2], [4, 7.9, 9, 0.4], [8, 6.6, 7.4, 0.4], [10.6, 4.4, 5, 0.2], [12, 1.6, 2, 0]])
-const UPPER_ARM: Profile = fine([[-6, 3.4, 3.6], [-3.5, 6, 6.2], [1, 7.1, 7.2], [6, 6.8, 7], [13, 5.7, 6.4], [21, 4.9, 5.4], [28, 4.3, 4.5], [31.5, 3.6, 3.8]])
-const FOREARM: Profile = fine([[-2.5, 3.6, 3.8], [1, 4.6, 4.7], [6, 5.3, 4.8], [12, 4.8, 4.2], [20, 3.4, 2.9], [27, 2.9, 2.3], [28.5, 2.4, 2]])
+const UPPER_ARM: Profile = fine([[-7.4, 1, 1], [-6.4, 3.4, 3.6], [-3.8, 6, 6.2], [1, 7.1, 7.2], [6, 6.8, 7], [13, 5.7, 6.4], [21, 4.9, 5.4], [28, 4.4, 4.6], [31.5, 3.9, 4.1], [34, 1.2, 1.2]])
+const FOREARM: Profile = fine([[-4, 1.2, 1.2], [-2.4, 3.6, 3.8], [1, 4.6, 4.7], [6, 5.3, 4.8], [12, 4.8, 4.2], [20, 3.4, 2.9], [27, 2.9, 2.3], [28.5, 2.4, 2]])
 const THIGH: Profile = fine([[0, 9.4, 9.8], [10, 9.6, 10], [22, 8.4, 8.8], [34, 6.6, 6.9], [42, 5.8, 6.1], [46, 5, 5.2]])
 const THIGH_SHORT: Profile = fine([[-9, 4, 4.4], [-6.5, 7.6, 8], [-2, 9.8, 10.2], [6, 10.2, 10.6], [13, 9.9, 10.3]])
 const SHIN: Profile = fine([[-3, 4.8, 5], [2, 5.6, 5.6], [10, 5.9, 5.9, 1.2], [17, 5.4, 5.4, 1.2], [27, 4.2, 4.2, 0.5], [38, 3.3, 3.4], [43, 3.3, 3.5]])
@@ -310,7 +313,7 @@ function solidLeg(leg: Solid['near'], back: V3, shoe: (readonly [V3, number])[])
     { d: patch(thigh, [[17, 95], [28, 88], [40, 110], [36, 170], [17, 176]]), tone: 'belly', muscle: 'quads' },
     { d: patch(thigh, [[17, -95], [28, -88], [40, -110], [36, -170], [17, -176]]), tone: 'belly', muscle: 'quads' },
     { d: rim(shin, 3) + rim(thigh, 12), tone: 'shade' },
-    { d: outline(tube(leg.hip, leg.knee, back, THIGH_SHORT)), tone: 'short' },
+    { d: outline(tube(leg.hip, leg.knee, back, THIGH_SHORT)), tone: 'short', merge: true },
   ]
 }
 
@@ -326,9 +329,8 @@ function floorHand(arm: Solid['near'], s: 1 | -1, tuck: number): Shape[] {
     { d: blob([[at(0, 0, -1), 2.7], [at(-2.6, -1.6, 2), 2], [at(2.8, -1.8, 2), 1.9], [at(-3, -1.6, 7.6), 1.7], [at(3, -1.8, 7), 1.6]]), tone: 'skin' },
   ]
 }
-/** Göğsün önünde birleşik yumruk */
-function fistHand(arm: Solid['near']): Shape[] {
-  const dir = unit(minus(arm.wrist, arm.elbow))
+/** Yumruk. `dir`: elin baktığı yön; verilmezse önkolun uzantısı */
+function fistHand(arm: Solid['near'], dir: V3 = unit(minus(arm.wrist, arm.elbow))): Shape[] {
   const up = unit(plus([0, -1, 0], dir, dir[1]))
   const at = (on: number, rise: number): V3 => plus(plus(arm.wrist, dir, on), up, rise)
   return [
@@ -340,9 +342,11 @@ function fistHand(arm: Solid['near']): Shape[] {
 
 /** `out`: kol yana açık, omuz başının önü izleyene dönük */
 function solidArm(arm: Solid['near'], s: 1 | -1, hand: Shape[], out = false): Shape[] {
-  // Açı 0: dirseğin baktığı yan (arka kol)
-  const upper = tube(arm.shoulder, arm.elbow, arm.pole, UPPER_ARM)
-  const fore = tube(arm.elbow, arm.wrist, arm.pole, FOREARM)
+  // Açı 0: dirseğin baktığı yan (arka kol). Kolun büküldüğü düzlemden bulunur; `pole` ile kemik
+  // aynı yöne gelse de ters dönmez.
+  const hinge = cross(minus(arm.wrist, arm.shoulder), arm.pole)
+  const upper = tube(arm.shoulder, arm.elbow, cross(hinge, minus(arm.elbow, arm.shoulder)), UPPER_ARM)
+  const fore = tube(arm.elbow, arm.wrist, cross(hinge, minus(arm.wrist, arm.elbow)), FOREARM)
   return [
     ...hand,
     { d: outline(fore), tone: 'skin' },
@@ -412,16 +416,24 @@ const F = {
   triceps: [[11, 3.6], [15, 5.2], [21, 4.3], [25, 3], [20, 2.8], [14, 3.2]],
 } satisfies Record<string, Pt[]>
 
+function frontShoe({ ankle, ball }: Leg): Shape[] {
+  const toe = { x: ball.x, y: ball.y - 5 }
+  const cap = (r: number, lift: number) => smooth([[-1, 0.1], [-0.72, -0.62], [0, -0.92], [0.72, -0.62], [1, 0.1], [0.7, 0.62], [0, 0.8], [-0.7, 0.62]].map(([x, y]) => ({ x: toe.x + x! * r, y: toe.y + lift + y! * r })))
+  return [
+    { d: finger({ x: ankle.x, y: ankle.y + 1.6 }, toe, 4.6, 5), tone: 'shoe' },
+    { d: circle(toe, 5), tone: 'shoe' },
+    { d: cap(3.7, 0.5), tone: 'fold' },
+  ]
+}
+
 function standLeg(leg: Leg): Shape[] {
   const { k1, k2 } = leg.deep ?? { k1: 1, k2: 1 }
   const upper = (p: Pt[]) => smooth(onBone(leg.hip, leg.a1, p.map(([u, v]) => [u * k1, v] as Pt), leg.s))
   const lower = (p: Pt[]) => smooth(onBone(leg.knee, leg.a2, p.map(([u, v]) => [u * k2, v] as Pt), leg.s))
   return [
     { d: lower(B.shin), tone: 'skin' },
-    // Yan yatışta ayak bacağın ucundan izleyene bakar
-    leg.deep
-      ? { d: finger({ x: leg.ankle.x, y: leg.ankle.y + 2.6 }, { x: leg.ball.x, y: leg.ball.y - 4.4 }, 5.4, 4.4), tone: 'shoe' }
-      : { d: smooth(onBone(leg.ankle, leg.a2, [[-2.4, 4], [3, 4.8], [8, 4.6], [9.6, 2], [9.6, -2], [8, -4.6], [3, -4.8], [-2.4, -4]], leg.s)), tone: 'shoe' },
+    // Önden bakınca ayakkabının burnu izleyene yakındır: topuktan geniş ve daha aşağıda. Yan yatışta ayak bacağın ucundadır.
+    ...(leg.deep ? frontShoe(leg) : [{ d: smooth(onBone(leg.ankle, leg.a2, [[-2.4, 4], [3, 4.8], [8, 4.6], [9.6, 2], [9.6, -2], [8, -4.6], [3, -4.8], [-2.4, -4]], leg.s)), tone: 'shoe' } as Shape]),
     { d: circle(leg.hip, 8.6), tone: 'skin' },
     { d: upper(B.thigh), tone: 'skin' },
     { d: lower(F.calfOut), tone: 'belly', muscle: 'calves' },
@@ -522,12 +534,25 @@ export function drawBody(b: Body, opts: { breath?: number; hand?: HandKind; plan
   if (b.view === 'sit') {
     const solid = b.solid!
     const shoe = (side: Solid['near']) => ([[0, 0, 0, 3.7], [0, 5.6, 0.6, 3.4], [0, 2, 8, 3], [0, -5, 13.6, 2.2], [0, -3, 9, 2.6]] as const)
-      .map(([x, y, z, r]) => [plus(side.ankle, seeFront([x, y, z])), r] as const)
+      .map(([x, y, z, r]) => [plus(side.ankle, seeSit([x, y, z])), r] as const)
+    const legs = [solidLeg(solid.far, solid.calf, shoe(solid.far)), solidLeg(solid.near, solid.calf, shoe(solid.near))] as const
+    // Eller uzak yandayken bacakların arkasında, yakın yandayken önünde kalır. Ortadan geçerken bacaklara değmezler.
+    const fore = (a: Solid['near']) => unit(minus(a.wrist, a.elbow))
+    // Eller kenetli: ikisi de iki önkolun ortasına bakar
+    const clasp = unit(plus(fore(solid.near), fore(solid.far)))
+    const arms = [solidArm(solid.far, -1, fistHand(solid.far, clasp)), solidArm(solid.near, 1, fistHand(solid.near, clasp))] as const
+    // Uzak kolun dirseği yakın dizin arkasından daha geç çıkar.
+    const [behind, farBehind] = [solid.twist < 0, solid.twist < 0.3]
+    const nothing = `M${b.hip.x.toFixed(2)} ${b.hip.y.toFixed(2)}Z`
+    const when = (on: boolean, shapes: Shape[]) => (on ? shapes : shapes.map((s) => ({ ...s, d: nothing })))
     return [
-      { id: 'farLeg', far: false, shapes: solidLeg(solid.far, solid.calf, shoe(solid.far)) },
-      { id: 'body', far: false, shapes: [...solidTrunk(solid, b.head, breath, true), ...solidLeg(solid.near, solid.calf, shoe(solid.near))] },
-      { id: 'farArm', far: false, shapes: solidArm(solid.far, -1, fistHand(solid.far)) },
-      { id: 'arm', far: false, shapes: solidArm(solid.near, 1, fistHand(solid.near)) },
+      { id: 'body', far: false, shapes: solidTrunk(solid, b.head, breath, true) },
+      { id: 'farArmBack', far: false, shapes: when(farBehind, arms[0]) },
+      { id: 'armBack', far: false, shapes: when(behind, arms[1]) },
+      { id: 'farLeg', far: false, shapes: legs[0] },
+      { id: 'leg', far: false, shapes: legs[1] },
+      { id: 'farArm', far: false, shapes: when(!farBehind, arms[0]) },
+      { id: 'arm', far: false, shapes: when(!behind, arms[1]) },
     ]
   }
   if (b.view === 'quarter') {
@@ -578,8 +603,10 @@ export function drawShadow(b: Body): Group {
     const { hip, chest, near, far } = b.solid
     const drop = (p: V3, r: number) => [floorUnder(p), r] as const
     const limb = (p: V3, q: V3, r1: number, r2: number) => oblate([drop(p, r1), drop(q, r2)])
-    d = oblate([drop(hip, 15), drop(chest, 18)]) + oblate([drop(chest, 9), drop(plus(chest, minus(chest, hip), 0.5), 8)]) +
-      [near, far].map((s) => limb(s.hip, s.knee, 9, 7) + limb(s.knee, s.ankle, 7, 6) + limb(s.shoulder, s.elbow, 8, 5) + limb(s.elbow, s.wrist, 5, 5)).join('')
+    // Bacakların arası da dolu: ince boşluk yerde çizik gibi görünür
+    d = oblate([drop(hip, 15), drop(chest, 18)]) + oblate([drop(chest, 13), drop(plus(chest, minus(chest, hip), 0.45), 8)]) +
+      oblate([near, far].flatMap((s) => [drop(s.hip, 9), drop(s.knee, 7)])) + oblate([near, far].flatMap((s) => [drop(s.knee, 7), drop(s.ankle, 6)])) +
+      [near, far].map((s) => limb(s.shoulder, s.elbow, 8, 5) + limb(s.elbow, s.wrist, 5, 5)).join('')
   } else {
     d = dropPoints(b).map((p) => {
       const k = Math.max(0.05, 1 + p.y / 170)

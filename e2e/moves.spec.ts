@@ -75,3 +75,29 @@ test('arama ve süzgeçler; antrenmana hareket eklerken de çalışır', async (
   await page.getByRole('dialog').getByRole('button', { name: /Pike/ }).click()
   await expect(page.locator('.plan-editor .pick li')).toContainText('Pike şınav')
 })
+
+test('hareketten geri dönünce süzgeç ve listedeki yer korunur', async ({ page }) => {
+  await page.goto('#/hareketler')
+  const items = page.locator('.moves li')
+  await page.getByLabel('Kategori').selectOption({ label: 'İtiş' })
+  const count = await items.count()
+  expect(count).toBeLessThan(56)
+  await items.last().scrollIntoViewIfNeeded()
+  const y = await page.evaluate(() => window.scrollY)
+  expect(y).toBeGreaterThan(100)
+
+  // Ekrandaki geri düğmesi
+  await items.last().getByRole('link').click()
+  await expect(page.getByRole('link', { name: 'Geri' })).toBeVisible()
+  await page.getByRole('link', { name: 'Geri' }).click()
+  await expect(items).toHaveCount(count)
+  await expect(page.getByLabel('Kategori')).toHaveValue('push')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(y, -1)
+
+  // Başka sekmeye gidip gelince de durur; Temizle ile kalkar
+  await page.getByRole('navigation').getByRole('link', { name: 'Bugün' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Hareketler' }).click()
+  await expect(items).toHaveCount(count)
+  await page.getByRole('button', { name: 'Temizle' }).click()
+  await expect(items).toHaveCount(56)
+})

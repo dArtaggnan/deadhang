@@ -245,7 +245,7 @@ split('bulg-0', -9, 92, 6); split('bulg-1', -21, 74, 11); split('bulg-2', -35, 5
 const bridge = (name, t, spine, free) => {
   const r = Math.PI / 180, s = { x: -50, y: -12.6 }, c = (t + spine / 2) * r
   const hip = { x: s.x - 50 * Math.sin(c), y: s.y + 50 * Math.cos(c) }
-  solve(name, { hip, base: { torso: t, spine, neck: -84 - t - spine, shoulder: 83 + t + spine, elbow: 7, wrist: 4 }, foot: 90, targets: [['ball', 51, 0], ...(free ? [] : [['farBall', 55, 0]])] })
+  solve(name, { hip, base: { torso: t, spine, neck: -84 - t - spine, shoulder: 76 + t + spine, elbow: 11.4, wrist: 2.6 }, foot: 90, targets: [['ball', 51, 0], ...(free ? [] : [['farBall', 55, 0]])] })
 }
 bridge('kop-0', -89, -1); bridge('kop-1', -99, 2); bridge('kop-2', -114, 1); bridge('kop-3', -101, 3)
 /** Topuk kaldırma: parmak kökü basamağın kenarında */

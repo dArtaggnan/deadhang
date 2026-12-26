@@ -131,16 +131,24 @@ export function rim(rings: Ring[], from = -Infinity, to = Infinity): string {
   }).join('')
 }
 
+const INSET = 0.6
 /** Yüzeydeki kas: [u, açı]. Görünmeyen açılar silüet çizgisine toplanır. */
 export function patch(rings: Ring[], pts: readonly Pt[]): string {
   const middle = pts.reduce((sum, p) => sum + p[1], 0) / pts.length
-  return smooth(pts.map(([u, deg]) => {
+  let seen = false
+  const line = pts.map(([u, deg]) => {
     const { c, a, b } = ringAt(rings, u)
     const facing = facingOf(a, b)
     // Kas bütün olarak hangi yandaysa gizli noktaları da o yandaki silüete toplanır
     let off = middle * RAD - facing
     off += (deg - middle) * RAD - Math.round(off / (2 * Math.PI)) * 2 * Math.PI
+    if (Math.abs(off) < 1.5) seen = true
     const t = facing + Math.max(-1.5, Math.min(1.5, off))
-    return { x: c[0] + a[0] * Math.cos(t) + b[0] * Math.sin(t), y: c[1] + a[1] * Math.cos(t) + b[1] * Math.sin(t) }
-  }))
+    const [x, y] = [a[0] * Math.cos(t) + b[0] * Math.sin(t), a[1] * Math.cos(t) + b[1] * Math.sin(t)]
+    // Kasın kenar çizgisi silüetten taşmasın
+    const k = 1 - INSET / Math.max(Math.hypot(x, y), 2 * INSET)
+    return { x: c[0] + x * k, y: c[1] + y * k }
+  })
+  // Bütünüyle arkada kalan kas çizilmez; yoksa kenarda ince bir çizgi bırakır
+  return seen ? smooth(line) : `M${line[0]!.x.toFixed(2)} ${line[0]!.y.toFixed(2)}Z`
 }
