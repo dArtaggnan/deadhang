@@ -327,6 +327,7 @@ function floorHand(arm: Solid['near'], s: 1 | -1, tuck: number): Shape[] {
     digit(at(-2.4, -1.4, 1), at(-7.2, -2.8, 5.4), 1.7, 1.15),
     ...([[-3.3, -4.2, 15], [-1.1, -1.4, 16.6], [1.1, 1.5, 15.8], [3.2, 4.4, 13.2]] as const).map(([p, q, z]) => digit(at(p, -1.6, 7.4), at(q, -3, z), 1.35, 0.95)),
     { d: blob([[at(0, 0, -1), 2.7], [at(-2.6, -1.6, 2), 2], [at(2.8, -1.8, 2), 1.9], [at(-3, -1.6, 7.6), 1.7], [at(3, -1.8, 7), 1.6]]), tone: 'skin' },
+    ...([[-2.3, -2.8, 13.6], [0, 0, 14.6], [2.2, 3, 12.6]] as const).map(([p, q, z]): Shape => ({ d: limb(flat(at(p, -0.7, 7)), flat(at(q, -2.3, z)), 0.24, 0.24), tone: 'crease' })),
   ]
 }
 /** Yumruk. `dir`: elin baktığı yön; verilmezse önkolun uzantısı */

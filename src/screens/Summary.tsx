@@ -5,6 +5,7 @@ import { db, rateSession } from '../db/db'
 import { formatNumber } from '../logic/number'
 import { newRecords, summarize, type Rating } from '../logic/session'
 import { formatClock, unitOf } from '../logic/workout'
+import { returnTo } from '../router'
 import { Adjust } from './Session'
 
 const RATINGS: [Rating, string][] = [['easy', 'Kolay'], ['right', 'Tam'], ['hard', 'Zor']]
@@ -58,7 +59,7 @@ export function SummaryScreen({ id }: { id: string }) {
             ))}
           </div>
         </section>
-        <a className="button primary big" href="#/">Tamam</a>
+        <button className="button primary big" onClick={() => returnTo('/')}>Tamam</button>
       </div>
     </Page>
   )

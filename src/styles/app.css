@@ -7,7 +7,8 @@ html { background: var(--bg); -webkit-text-size-adjust: 100%; }
 body {
   color: var(--ink);
   font: 400 17px/1.45 var(--body);
-  min-height: 100dvh;
+  /* --screen: iPhone'da gerçek ekran boyu (viewport.ts) */
+  min-height: max(100dvh, var(--screen, 0px));
   overscroll-behavior-y: none;
 }
 button, input { font: inherit; color: inherit; }

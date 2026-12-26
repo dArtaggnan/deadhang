@@ -50,6 +50,8 @@ test('kendi hedefim: ad, birim, gün seçimi, miktarlar, düzenleme ve kaldırma
   await page.getByLabel('Günlük hedef').fill('20')
   await page.getByLabel('1. buton miktarı').fill('5')
   await page.getByRole('button', { name: 'Kaydet' }).click()
+  await expect(page.getByRole('link', { name: /Kitap/ })).toBeVisible()
+  await page.goto('#/')
   await page.getByRole('button', { name: 'Kitap +5 sayfa' }).click()
 
   // Cumartesiyi çıkar: bugün listeden düşer
@@ -57,6 +59,8 @@ test('kendi hedefim: ad, birim, gün seçimi, miktarlar, düzenleme ve kaldırma
   await page.getByRole('link', { name: /Kitap/ }).click()
   await page.getByRole('button', { name: 'Cumartesi' }).click()
   await page.getByRole('button', { name: 'Kaydet' }).click()
+  await expect(page.getByRole('link', { name: /Kitap/ })).toBeVisible()
+  await page.getByRole('link', { name: 'Geri' }).click()
   await expect(page.getByText('Bugün için planlı hedef yok')).toBeVisible()
 
   await page.getByRole('link', { name: 'Hedefleri gör' }).click()

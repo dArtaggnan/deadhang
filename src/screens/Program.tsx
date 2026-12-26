@@ -8,7 +8,7 @@ import { TEMPLATES, type Template } from '../data/templates'
 import { db, planUndo, savePlanDay, saveWeek } from '../db/db'
 import { WEEKDAYS, WEEKDAYS_SHORT, weekdayOf, type Day } from '../logic/day'
 import { estimateSeconds, exerciseCount, formatMinutes, workoutOn, copyWorkout, type Workout } from '../logic/workout'
-import { go } from '../router'
+import { returnTo } from '../router'
 
 export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
 export const workoutLine = (w: Workout) =>
@@ -60,7 +60,7 @@ export function Templates({ today }: { today: Day }) {
   async function applyWeek(t: Template) {
     const undo = await planUndo()
     await saveWeek(Object.fromEntries(Object.entries(t.days!).map(([d, i]) => [d, t.workouts[i]!])), today)
-    go('/program')
+    returnTo('/program')
     toast({ text: 'Haftalık program değişti', undo })
   }
 
@@ -68,7 +68,7 @@ export function Templates({ today }: { today: Day }) {
     const undo = await planUndo()
     await savePlanDay(weekday, copyWorkout(workout), today)
     setPicking(null)
-    go('/program')
+    returnTo('/program')
     toast({ text: `${WEEKDAYS[weekday]}: ${workout.name}`, undo })
   }
 

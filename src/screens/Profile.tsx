@@ -12,7 +12,7 @@ import { formatNumber, parseNumber, toInput } from '../logic/number'
 import { DAY_OPTIONS, makePlan } from '../logic/planner'
 import { ageOn, latestOf, METRICS, pointsOf, type Metric, type MetricId, type Point, type Profile } from '../logic/profile'
 import { estimateSeconds, formatMinutes, unitOf } from '../logic/workout'
-import { go, replace } from '../router'
+import { goBack, replace, returnTo } from '../router'
 
 const useProfile = () =>
   useLiveQuery(async () => {
@@ -192,7 +192,8 @@ function Form({ profile, latest, today }: { profile: Profile | null; latest: Val
       { age: sameAge ? profile.age : age, ageFrom: sameAge ? profile.ageFrom : today, height, equipment, days },
       measured, today,
     )
-    replace(profile ? '/profil' : '/profil/plan')
+    if (profile) returnTo('/profil')
+    else replace('/profil/plan')
   }
 
   const field = (key: string, label: string) => (
@@ -259,7 +260,7 @@ export function PersonalPlan({ today }: { today: Day }) {
   async function apply() {
     const undo = await planUndo()
     await saveWeek(plan.week, today)
-    go('/program')
+    returnTo('/program')
     toast({ text: 'Haftalık programın hazır', undo })
   }
 
@@ -297,7 +298,7 @@ export function PersonalPlan({ today }: { today: Day }) {
         </p>
         {planned > 0 && <p className="note">Şu anki haftanın tamamının yerine geçer. Geçmiş kayıtların durur.</p>}
         <button className="button primary" onClick={() => void apply()}>Bu programı kullan</button>
-        <a className="button" href="#/profil">Şimdi değil</a>
+        <button type="button" className="button" onClick={() => goBack('/profil')}>Şimdi değil</button>
       </div>
     </Page>
   )

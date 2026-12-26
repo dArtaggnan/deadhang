@@ -7,7 +7,7 @@ import { WEEKDAYS, WEEKDAYS_SHORT, type Day } from '../logic/day'
 import { versionOn, type GoalKind } from '../logic/goals'
 import { parseNumber, toInput } from '../logic/number'
 import { countableFor, GOAL_PRESETS } from '../logic/presets'
-import { replace } from '../router'
+import { goBack, returnTo } from '../router'
 
 interface FormValues {
   kind: GoalKind
@@ -44,9 +44,8 @@ export function GoalForm({ goalId, presetKey, today }: { goalId?: string; preset
   }, [goalId, presetKey])
 
   const title = goalId ? 'Hedefi düzenle' : 'Yeni hedef'
-  const back = goalId ? '/hedefler' : '/hedefler/yeni'
   return (
-    <Page title={title} back={back}>
+    <Page title={title} back="/hedefler">
       {initial === null && <p className="note">Bu hedef bulunamadı.</p>}
       {initial && <Form initial={initial} goalId={goalId} today={today} />}
     </Page>
@@ -80,16 +79,20 @@ function Form({ initial, goalId, today }: { initial: FormValues; goalId?: string
       weekdays: [...values.weekdays].sort(),
       exerciseIds: countable.filter((e) => values.exerciseIds.includes(e.id)).map((e) => e.id),
     }
-    if (goalId) await updateGoal(goalId, draft, today)
-    else await createGoal(draft, today)
-    replace('/')
+    if (goalId) {
+      await updateGoal(goalId, draft, today)
+      goBack('/hedefler')
+    } else {
+      await createGoal(draft, today)
+      returnTo('/hedefler')
+    }
   }
 
   async function archive() {
     if (!goalId) return
     await archiveGoal(goalId, today)
     toast({ text: `${initial.name} kaldırıldı`, undo: () => restoreGoal(goalId) })
-    replace('/hedefler')
+    returnTo('/hedefler')
   }
 
   const countable = values.kind === 'movement' ? countableFor(values.unit) : []

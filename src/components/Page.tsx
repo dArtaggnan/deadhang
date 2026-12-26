@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { goBack } from '../router'
 import { Icon } from './Icon'
 
 /** Alt ekranların ortak çatısı: siyah üst alan, geri bağlantısı ve başlık. */
@@ -13,7 +14,7 @@ export const Page = ({ title, subtitle, back, wide, children }: {
     <header className="hero">
       <div className="hero-row">
         {back && (
-          <a className="icon-button" href={`#${back}`} aria-label="Geri">
+          <a className="icon-button" href={`#${back}`} aria-label="Geri" onClick={(e) => { e.preventDefault(); goBack(back) }}>
             <Icon name="back" />
           </a>
         )}

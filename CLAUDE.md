@@ -86,6 +86,7 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Havada taşınan ayağın parmak ucu geriye uzar (`ankle` negatif), yoksa yere girer.
 - Nesneler `props` ile verilir: `wall`, `bench`, `rail` (iki paralel bar; biri gövdenin arkasında, biri önünde), `barEnd` (ucundan görülen barfiks barı). Diz üstü hareketlerde kök nokta `knee`, topuk üstündekilerde `ankle` olur.
 - Eller `src/skeleton/hands.ts` içinde: her harekette parmaklı, tutuşa göre seçilir (`hand`). Barı tutan el bara gerçekten değmeli, havada durmamalı.
+- Yere basan el (`flat`) yandan alçalan bir kamadır: parmaklar birbirini örter, orta boğumda hafif kemerlidir, uçları yere değer. Parmaklar üst üste dizilmiş ayrı çubuklar gibi çizilmez (kullanıcı "uzaylı eli" dedi). `flatBack`'te başparmak izleyenin tarafındadır. Barı ucundan tutan el (`hook`) tek parça, yuvarlak bir yumruktur.
 - Başparmak yönü: barı üstten tutan elde (`over`) içe, öbür ele bakar; önden ayakta serbest elde (`edge`) izleyene dönüktür. Yatarken gövdenin yanındaki eller yere değer.
 - Üç boyutlu kolda kasların yönü kolun büküldüğü düzlemden bulunur (`hinge`), `pole`'dan değil; yoksa derin bükülmede kaslar ters yana sıçrar.
 - Russian twist daha yandan görünür (`SIT_YAW`); kollar bir yanda bacakların önünde, öbür yanda arkasında çizilir. Komşu grupla birleşen şort `merge: true` alır, çevresine boşluk çizilmez.
@@ -97,6 +98,8 @@ Sekmeler ancak ekranları hazır olunca görünür.
 - Önizleme: `#/onizleme`, sabit pozlar: `#/onizleme/pozlar`.
 
 ## Tuzaklar
+- Geri dönüş `router.ts` içindedir: geri düğmesi `goBack`, kaydetme sonrası `returnTo` kullanır ve geçmişte geri gider; `go` ile üst sayfayı açma, yoksa kenardan kaydırınca kapanmış form geri gelir. Hedef türü listesi formla yer değiştirir (`replace`); yeni hedef kaydedilince Hedefler açılır.
+- iPhone, ana ekrandan açılışta ekranı durum çubuğu kadar kısa sayabiliyor (WebKit 313800) ve alt sekmeler yukarıda kalıyor. `viewport.ts` gövdeyi gerçek ekran boyunda tutar (`--screen`) ve yerleşimi yeniden hesaplatır. iOS 18.1 simülatöründe hata görülmez.
 - Hareketler ekranının süzgeci ve listedeki yeri `movesView` içinde durur; hareketten geri dönünce kaldığı yerden açılır (`App.tsx`).
 - Düzenleme ekranında değişikliği render'daki eski değerden değil `latest` ref'inden türet; hızlı dokunuşta kayıp olur.
 - E2E'de saat `page.clock` ile yönetilir; ana buton adım başında 600 ms basılamaz, önce `runFor(700)`.

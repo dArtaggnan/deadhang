@@ -8,9 +8,13 @@ import './styles/tokens.css'
 import './styles/app.css'
 import './styles/figure.css'
 import { App } from './App'
+import { startRouter } from './router'
+import { keepViewportFull } from './viewport'
 import { applyTheme, readTheme } from './theme'
 
 applyTheme(readTheme())
+startRouter()
+keepViewportFull()
 // Tarayıcı yer açmak için kayıtları silmesin; desteklenmiyorsa sorun değil.
 void navigator.storage?.persist?.()
 

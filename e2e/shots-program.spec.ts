@@ -60,7 +60,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByText('Nasıldı?').waitFor()
     await page.getByRole('button', { name: 'Tam', exact: true }).click()
     await shot('ozet')
-    await page.getByRole('link', { name: 'Tamam' }).click()
+    await page.getByRole('button', { name: 'Tamam' }).click()
     await page.locator('.training.done').waitFor()
     await shot('bitti')
   })

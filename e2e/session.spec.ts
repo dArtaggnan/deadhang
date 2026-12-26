@@ -104,7 +104,7 @@ test('uçtan uca: ısınma, set, düzeltme, dinlenme, plank, özet, hedefe sayı
   await expect(page.getByText('Kişisel rekor')).toHaveCount(0) // ilk antrenman
   await page.getByRole('button', { name: 'Tam', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Tam', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('link', { name: 'Tamam' }).click()
+  await page.getByRole('button', { name: 'Tamam' }).click()
 
   // 5 elle + 18 antrenmandan, bir kez
   await expect(page.locator('.training.done')).toContainText('3 set, 18 tekrar')
@@ -164,7 +164,7 @@ test('hiç set yapmadan bitirilen oturum kaydedilmez; ikinci antrenmanda rekor g
   await expect(page.locator('.records')).toContainText('Şınav12 tekrar önceki 10')
 
   // Aynı gün ikinci kez yapılabilir
-  await page.getByRole('link', { name: 'Tamam' }).click()
+  await page.getByRole('button', { name: 'Tamam' }).click()
   await page.getByRole('button', { name: 'Yeniden başlat' }).click()
   await expect(page.getByRole('heading', { name: 'Isınma' })).toBeVisible()
 })

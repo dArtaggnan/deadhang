@@ -4,12 +4,11 @@ import { useToast } from '../components/Toast'
 import { createBackup, parseBackup, restoreBackup, type Backup } from '../db/backup'
 import type { Day } from '../logic/day'
 import { formatNumber } from '../logic/number'
+import { isInstalled } from '../viewport'
 import { readTheme, saveTheme, type Theme } from '../theme'
 
 const THEMES: [Theme, string][] = [['system', 'Sistem'], ['light', 'Açık'], ['dark', 'Koyu']]
 const dateFormat = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeStyle: 'short' })
-const isInstalled = () =>
-  window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 
 export function Settings({ today }: { today: Day }) {
   const [theme, setTheme] = useState(readTheme)
